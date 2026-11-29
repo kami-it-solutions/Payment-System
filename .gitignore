@@ -27,5 +27,9 @@ coverage/
 Thumbs.db
 .DS_Store
 
+# draw.io backups and temporary files
+.$*.bkp
+.$*.dtmp
+
 # Logs
 *.log
