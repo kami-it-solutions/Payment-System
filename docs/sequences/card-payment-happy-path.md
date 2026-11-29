@@ -1,0 +1,70 @@
+# Card payment: happy path
+
+The visitor pays for a parking session by card and the session is activated.
+The browser moves by same-tab redirects. The outcome reaches Parking only
+server to server, through the signed webhook. The return page reads the
+status from Parking's own backend.
+
+```mermaid
+sequenceDiagram
+    autonumber
+    actor V as Visitor
+    participant PW as Parking Web
+    participant PA as Parking.Api
+    participant CW as PSP Checkout Web
+    participant PSP as Psp.Api
+    participant OW as PSP webhook outbox worker
+    participant BP as Bank.PaymentPage
+    participant BA as Bank.Api
+
+    V->>PW: Click "Plati" (zone, vehicle, duration, shown price)
+    PW->>PA: POST create order<br>Idempotency-Key, shown amount and currency
+    PA->>PA: Recalculate price and compare with the shown price
+    PA->>PA: Save order (Pending) with locked amount and currency,<br>generate MERCHANT_ORDER_ID
+    PA->>PSP: POST init transaction (Bearer API key)<br>AMOUNT, CURRENCY, MERCHANT_ORDER_ID, MERCHANT_TIMESTAMP
+    PSP->>PSP: Check key, timestamp window, amount format,<br>MERCHANT_ORDER_ID uniqueness
+    PSP->>PSP: Save transaction (Initiated)
+    PSP-->>PA: 201 transaction id, checkout URL
+    PA-->>PW: 201 order id, checkout URL
+    PW->>CW: Same-tab redirect to checkout
+    CW->>PSP: GET checkout details
+    PSP-->>CW: Amount, merchant name, payment methods
+    V->>CW: Choose "Kartica"
+    CW->>PSP: POST start card payment
+    PSP->>BA: Card plug-in: POST payment request (HMAC or mTLS, TBD)<br>MERCHANT_ID, AMOUNT, CURRENCY, STAN, PSP_TIMESTAMP
+    BA->>BA: Authenticate PSP, check MERCHANT_ID
+    BA->>BA: Save payment request (Open, expires in 10 min)
+    BA-->>PSP: PAYMENT_ID, PAYMENT_URL
+    PSP-->>CW: PAYMENT_URL
+    CW->>BP: Same-tab redirect to PAYMENT_URL
+    BP->>BA: Get payment request
+    BA-->>BP: Amount, currency, merchant (read-only)
+    BP-->>V: Card form with accepted card logos
+    V->>BP: Submit PAN, SECURITY_CODE, CARD_HOLDER_NAME, MM/YY
+    BP->>BP: Validate Luhn and MM/YY
+    BP->>BA: Process payment
+    BA->>BA: Open to Processing in one atomic update
+    BA->>BA: Issuer module: check card and funds, reserve the amount
+    BA->>BA: Approved, GLOBAL_TRANSACTION_ID, ACQUIRER_TIMESTAMP
+    BA->>PSP: Signed result callback<br>STAN, status, amount, GLOBAL_TRANSACTION_ID, ACQUIRER_TIMESTAMP
+    PSP->>PSP: Verify signature, compare amount with the transaction
+    PSP->>PSP: Transaction Succeeded and webhook outbox row<br>in one database transaction
+    PSP-->>BA: 200
+    BA-->>BP: Approved
+    BP->>PSP: Same-tab redirect to PSP return
+    par Visitor returns
+        PSP->>PW: Same-tab redirect to SUCCESS_URL (return page)
+        loop Every 1 s, 2 s, then 5 s, up to 5 min
+            PW->>PA: GET order status
+            PA-->>PW: Pending, or Paid with the session
+        end
+    and Webhook delivery
+        OW->>OW: Claim outbox row (FOR UPDATE SKIP LOCKED)
+        OW->>PA: Signed webhook<br>MERCHANT_ORDER_ID, status, amount, GLOBAL_TRANSACTION_ID
+        PA->>PA: Verify signature, compare amount with the order
+        PA->>PA: Order Paid, activate session (idempotent)<br>start now, end after the paid duration
+        PA-->>OW: 200
+        OW->>OW: Mark row delivered
+    end
+    PW-->>V: Session active until its end time
+```
