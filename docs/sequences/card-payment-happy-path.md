@@ -31,14 +31,14 @@ sequenceDiagram
     PSP-->>CW: Amount, merchant name, payment methods
     V->>CW: Choose "Kartica"
     CW->>PSP: POST start card payment
-    PSP->>BA: Card plug-in: POST payment request (HMAC or mTLS, TBD)<br>MERCHANT_ID, AMOUNT, CURRENCY, STAN, PSP_TIMESTAMP
+    PSP->>BA: Card plug-in: POST payment request (HMAC or mTLS, TBD)<br>MERCHANT_ID, AMOUNT, CURRENCY, STAN, PSP_TIMESTAMP,<br>merchant display name
     BA->>BA: Authenticate PSP, check MERCHANT_ID
     BA->>BA: Save payment request (Open, expires in 10 min)
     BA-->>PSP: PAYMENT_ID, PAYMENT_URL
     PSP-->>CW: PAYMENT_URL
     CW->>BP: Same-tab redirect to PAYMENT_URL
     BP->>BA: Get payment request
-    BA-->>BP: Amount, currency, merchant (read-only)
+    BA-->>BP: Amount, currency, merchant display name (read-only)
     BP-->>V: Card form with accepted card logos
     V->>BP: Submit PAN, SECURITY_CODE, CARD_HOLDER_NAME, MM/YY
     BP->>BP: Validate Luhn and MM/YY

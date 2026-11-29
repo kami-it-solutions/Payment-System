@@ -15,13 +15,14 @@ sequenceDiagram
     participant RW as Parking reconciliation worker
     participant CW as PSP Checkout Web
     participant PSP as Psp.Api
+    participant OW as PSP webhook outbox worker
     participant BP as Bank.PaymentPage
     participant BA as Bank.Api
 
     alt Tab closed on the PSP checkout, no method chosen
         V-xCW: Close tab
         RW->>PSP: GET transaction status (every minute after 2 min)
-        PSP->>PSP: Older than 15 min, no Bank attempt: Expired
+        PSP->>PSP: Older than 15 min, no Bank attempt: Expired<br>and webhook outbox row
         PSP-->>RW: Expired
         RW->>PA: Order Expired, no session
     else Tab closed on the card form, not submitted
@@ -30,7 +31,7 @@ sequenceDiagram
         PSP->>BA: Status query by STAN
         BA->>BA: Still Open after 10 min: Expired
         BA-->>PSP: Expired
-        PSP->>PSP: Transaction Expired
+        PSP->>PSP: Transaction Expired and webhook outbox row
         PSP-->>RW: Expired
         RW->>PA: Order Expired, no session
         Note over BP,BA: A late submit is refused. Open to Processing<br>happens only before expiry, in one atomic update.
@@ -40,6 +41,19 @@ sequenceDiagram
         V->>PW: Open the app later
         PW->>PA: GET active sessions
         PA-->>PW: Session active
+    else Visitor stays on the expired card form and goes back
+        V->>BP: Click "Nazad na NS Parking System"
+        BP->>PSP: Same-tab redirect to PSP return
+        PSP->>BA: Status query by STAN
+        BA-->>PSP: Expired
+        PSP->>PSP: Transaction Expired and webhook outbox row
+        PSP->>PW: Same-tab redirect to FAILED_URL
+        OW->>PA: Signed webhook, status Expired
+        PA->>PA: Order Expired, no session
+        PW->>PA: GET order status
+        PA-->>PW: Expired
+        PW-->>V: Payment expired, "Pokušaj ponovo" starts a new order
+        Note over V,PSP: The expired PSP checkout page works the same way,<br>without the Bank status query
     else Init never reached the PSP and the visitor left
         RW->>PSP: GET transaction status
         PSP-->>RW: 404 unknown MERCHANT_ORDER_ID
