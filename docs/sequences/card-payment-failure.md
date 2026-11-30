@@ -63,7 +63,7 @@ sequenceDiagram
         PW->>PA: GET order status
         PA-->>PW: Failed
         PW-->>V: Payment failed, "Pokušaj ponovo" starts a new order
-    else Bank technical error
+    else Bank technical error (for example RATE_UNAVAILABLE)
         BA->>BA: Error, nothing reserved
         BA->>PSP: Signed result callback, status Error
         PSP->>PSP: Transaction Error and webhook outbox row

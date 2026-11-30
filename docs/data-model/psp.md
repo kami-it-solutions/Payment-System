@@ -1,0 +1,188 @@
+# Data model: PSP
+
+The PSP database, used by Psp.Api, its plug-ins and the webhook outbox
+worker.
+
+- Every line is a foreign key.
+- Money is `numeric(19,4)` with a `char(3)` ISO 4217 currency code.
+- Times are `timestamptz` in UTC.
+- `card_` tables belong to the card plug-in.
+
+```mermaid
+---
+config:
+  layout: elk
+---
+erDiagram
+    client |o--o{ user : "has users"
+    client ||--o{ merchant : owns
+    merchant ||--o{ merchant_domain : allows
+    merchant ||--o{ api_key : "authenticates with"
+    merchant ||--o{ merchant_payment_method : subscribes
+    payment_method ||--o{ merchant_payment_method : "offered as"
+    merchant ||--o| card_merchant_config : "configured by"
+    merchant ||--o{ transaction : receives
+    transaction ||--o| payment_attempt : "paid by"
+    payment_method ||--o{ payment_attempt : "used in"
+    payment_attempt ||--o| card_payment : "card details"
+    transaction ||--o| refund : "refunded by"
+    refund ||--o| card_refund : "card details"
+    merchant ||--o{ webhook_outbox : "notified by"
+    transaction ||--o{ webhook_outbox : "reported in"
+
+    client {
+        uuid id PK
+        varchar name
+        varchar status "Active, Disabled"
+        timestamptz created_at
+    }
+    user {
+        uuid id PK
+        uuid client_id FK "empty for the super admin"
+        varchar email UK
+        varchar password_hash
+        boolean two_factor_enabled
+        boolean must_change_password
+        int access_failed_count
+        timestamptz lockout_end
+        timestamptz created_at
+    }
+    merchant {
+        uuid id PK
+        uuid client_id FK
+        varchar display_name
+        varchar status "Active, Disabled"
+        varchar success_url
+        varchar failed_url
+        varchar error_url
+        varchar webhook_url
+        bytea webhook_secret "encrypted"
+        timestamptz created_at
+    }
+    merchant_domain {
+        uuid id PK
+        uuid merchant_id FK
+        varchar host "UK with merchant_id"
+    }
+    api_key {
+        uuid id PK
+        uuid merchant_id FK
+        varchar key_id UK
+        bytea secret_hash "HMAC-SHA256"
+        varchar status "Active, Revoked"
+        timestamptz created_at
+        timestamptz last_used_at
+        timestamptz revoked_at
+    }
+    payment_method {
+        uuid id PK
+        varchar code UK "card, ips_qr, paypal, crypto"
+        varchar name
+        boolean enabled
+    }
+    merchant_payment_method {
+        uuid merchant_id PK,FK
+        uuid payment_method_id PK,FK
+        varchar status "Active, Inactive"
+        timestamptz updated_at
+    }
+    transaction {
+        uuid id PK
+        uuid merchant_id FK
+        varchar merchant_order_id "UK with merchant_id"
+        timestamptz merchant_timestamp
+        numeric amount
+        char currency
+        varchar success_url "override, optional"
+        varchar failed_url "override, optional"
+        varchar error_url "override, optional"
+        varchar status "Initiated, Processing, Succeeded, Failed, Error, Expired"
+        timestamptz expires_at
+        timestamptz created_at
+        timestamptz completed_at
+    }
+    payment_attempt {
+        uuid id PK
+        uuid transaction_id FK,UK
+        uuid payment_method_id FK
+        varchar status "Started, Redirected, Succeeded, Failed, Error, Expired"
+        varchar provider_transaction_id "GLOBAL_TRANSACTION_ID for card"
+        timestamptz paid_at "provider confirmation time"
+        varchar redirect_url
+        varchar result_code
+        timestamptz created_at
+        timestamptz completed_at
+    }
+    card_merchant_config {
+        uuid merchant_id PK,FK
+        varchar bank_merchant_id "Table 2 MERCHANT_ID"
+        timestamptz updated_at
+    }
+    card_payment {
+        uuid payment_attempt_id PK,FK
+        varchar bank_merchant_id
+        char stan "UK with bank_merchant_id, psp_timestamp"
+        timestamptz psp_timestamp
+        uuid payment_id UK "PAYMENT_ID"
+        varchar payment_url
+        timestamptz acquirer_timestamp
+    }
+    refund {
+        uuid id PK
+        uuid transaction_id FK,UK
+        varchar idempotency_key "from Parking"
+        numeric amount
+        char currency
+        varchar status "Pending, Succeeded, Failed"
+        timestamptz created_at
+        timestamptz completed_at
+    }
+    card_refund {
+        uuid refund_id PK,FK
+        char refund_stan "UK with bank merchant, psp_timestamp"
+        timestamptz psp_timestamp
+        uuid bank_refund_id
+        timestamptz acquirer_timestamp
+    }
+    webhook_outbox {
+        uuid id PK
+        uuid merchant_id FK
+        uuid transaction_id FK
+        varchar event_type "Succeeded, Failed, Error, Expired"
+        jsonb payload
+        varchar status "Pending, Delivered, Failed"
+        int attempt_count
+        timestamptz next_attempt_at
+        varchar last_error
+        timestamptz created_at
+        timestamptz delivered_at
+    }
+```
+
+## PSP rules
+- An API key secret is never stored. Only its HMAC-SHA256 with a
+  server-side key is kept. A merchant has at most two active keys.
+- The webhook secret is stored encrypted, because the PSP signs with it.
+- Every merchant keeps at least one active payment method.
+- A transaction has one payment attempt. A decline is final.
+- STAN comes from a PostgreSQL sequence that cycles from 1 to 999999.
+- A final transaction status and its outbox row are saved in one database
+  transaction. The worker claims rows with `FOR UPDATE SKIP LOCKED`.
+- Identity tables for roles, claims, logins and tokens (including the
+  authenticator key) are not drawn.
+
+## Links to other services
+No database checks these. Both sides store the value and match it
+through API calls.
+
+| PSP field | Other side | Used in |
+|---|---|---|
+| `api_key` key_id and secret | Parking configuration | init, status query, refund |
+| `merchant.webhook_secret` | Parking configuration | webhook signature |
+| `transaction.merchant_order_id` | Parking order | init, webhook |
+| `transaction.id` | Parking order | init response, status query, refund |
+| `payment_attempt.provider_transaction_id` | Bank `payment_request.global_transaction_id`, Parking order | callback, webhook |
+| `payment_attempt.paid_at` | Bank `payment_request.acquirer_timestamp`, Parking `parking_order.paid_at` | callback, webhook |
+| `card_merchant_config.bank_merchant_id` | Bank `merchant.merchant_id` | payment request, refund |
+| `card_payment` stan, psp_timestamp, payment_id | Bank `payment_request` | payment request, callback, status query |
+| `card_refund` refund_stan, psp_timestamp, bank_refund_id | Bank `refund` | refund |

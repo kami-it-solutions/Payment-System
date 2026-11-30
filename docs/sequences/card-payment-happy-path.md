@@ -20,6 +20,7 @@ sequenceDiagram
     V->>PW: Click "Plati" (zone, vehicle, duration, shown price)
     PW->>PA: POST create order<br>Idempotency-Key, shown amount and currency
     PA->>PA: Recalculate price and compare with the shown price
+    PA->>PA: No active session and no pending order for this plate in the zone<br>(otherwise 409 ACTIVE_SESSION_EXISTS or the pending order's checkout URL)
     PA->>PA: Save order (Pending) with locked amount and currency,<br>generate MERCHANT_ORDER_ID
     PA->>PSP: POST init transaction (Bearer API key)<br>AMOUNT, CURRENCY, MERCHANT_ORDER_ID, MERCHANT_TIMESTAMP
     PSP->>PSP: Check key, timestamp window, amount format,<br>MERCHANT_ORDER_ID uniqueness
@@ -44,7 +45,7 @@ sequenceDiagram
     BP->>BP: Validate Luhn and MM/YY
     BP->>BA: Process payment
     BA->>BA: Open to Processing in one atomic update
-    BA->>BA: Issuer module: check card and funds, reserve the amount
+    BA->>BA: Issuer module: check card, convert at the Bank's selling rate<br>when the account currency differs, reserve the amount
     BA->>BA: Approved, GLOBAL_TRANSACTION_ID, ACQUIRER_TIMESTAMP
     BA->>PSP: Signed result callback<br>STAN, status, amount, GLOBAL_TRANSACTION_ID, ACQUIRER_TIMESTAMP
     PSP->>PSP: Verify signature, compare amount with the transaction
@@ -60,7 +61,7 @@ sequenceDiagram
         end
     and Webhook delivery
         OW->>OW: Claim outbox row (FOR UPDATE SKIP LOCKED)
-        OW->>PA: Signed webhook<br>MERCHANT_ORDER_ID, status, amount, GLOBAL_TRANSACTION_ID
+        OW->>PA: Signed webhook<br>MERCHANT_ORDER_ID, status, amount, GLOBAL_TRANSACTION_ID, paid_at
         PA->>PA: Verify signature, compare amount with the order
         PA->>PA: Order Paid, activate session (idempotent)<br>start now, end after the paid duration
         PA-->>OW: 200
