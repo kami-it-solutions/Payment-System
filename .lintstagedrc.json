@@ -3,5 +3,10 @@
     "pnpm --dir clients/parking/web exec prettier --write",
     "pnpm --dir clients/parking/web exec eslint --fix"
   ],
-  "clients/parking/web/**/*.{js,css,json,md}": "pnpm --dir clients/parking/web exec prettier --write"
+  "clients/parking/web/**/*.{js,css,json,md}": "pnpm --dir clients/parking/web exec prettier --write",
+  "psp/web/**/*.{ts,tsx}": [
+    "pnpm --dir psp/web exec prettier --write",
+    "pnpm --dir psp/web exec eslint --fix"
+  ],
+  "psp/web/**/*.{js,css,json,md}": "pnpm --dir psp/web exec prettier --write"
 }

@@ -1,0 +1,4 @@
+{
+  "app": { "name": "PaymentServiceProvider" },
+  "checkout": { "intro": "Izaberi način plaćanja." }
+}
