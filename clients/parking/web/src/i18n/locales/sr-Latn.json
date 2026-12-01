@@ -1,4 +1,37 @@
 {
   "app": { "name": "NS Parking System" },
-  "home": { "intro": "Izaberi zonu, vozilo i trajanje, pa plati parking." }
+  "nav": {
+    "main": "Glavna navigacija",
+    "menu": "Meni",
+    "zones": "Zone",
+    "vehicles": "Vozila",
+    "park": "Parkiraj",
+    "active": "U toku",
+    "history": "Istorija",
+    "signOut": "Odjava"
+  },
+  "duration": { "hours": "{{count}} h", "minutes": "{{count}} min" },
+  "newSession": {
+    "title": "Nova parking sesija",
+    "zone": "Zona",
+    "vehicle": "Vozilo",
+    "duration": "Trajanje",
+    "shorter": "Kraće",
+    "longer": "Duže",
+    "durationRange": "Od {{min}} do {{max}}, po {{step}}",
+    "durationFixed": "Trajanje je {{duration}}",
+    "summary": "Pregled",
+    "price": "Cena",
+    "priceNote": "Obračunato po cenovniku zone. Sesija počinje kada plaćanje bude potvrđeno.",
+    "pay": "Plati {{amount}}"
+  },
+  "paymentReturn": {
+    "title": "Plaćanje",
+    "success": { "heading": "Plaćanje je uspelo", "body": "Parking je aktivan." },
+    "zone": "Zona",
+    "vehicle": "Vozilo",
+    "validUntil": "Važi do",
+    "paid": "Plaćeno",
+    "activeSessions": "Aktivne sesije"
+  }
 }
