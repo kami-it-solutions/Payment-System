@@ -1,0 +1,7 @@
+{
+  "clients/parking/web/**/*.{ts,tsx}": [
+    "pnpm --dir clients/parking/web exec prettier --write",
+    "pnpm --dir clients/parking/web exec eslint --fix"
+  ],
+  "clients/parking/web/**/*.{js,css,json,md}": "pnpm --dir clients/parking/web exec prettier --write"
+}
