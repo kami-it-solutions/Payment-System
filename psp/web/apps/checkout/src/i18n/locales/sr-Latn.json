@@ -1,4 +1,13 @@
 {
   "app": { "name": "PaymentServiceProvider" },
-  "checkout": { "intro": "Izaberi način plaćanja." }
+  "checkout": {
+    "merchant": "Prodavac",
+    "amount": "Iznos",
+    "chooseMethod": "Izaberi način plaćanja",
+    "redirecting": "Preusmeravanje na banku...",
+    "methods": {
+      "card": { "name": "Kartica", "description": "Visa, Mastercard, DinaCard" },
+      "ipsQr": { "name": "IPS QR", "description": "Skeniraj i plati" }
+    }
+  }
 }
