@@ -1,1 +1,2 @@
 pnpm --dir clients/parking/web typecheck
+pnpm --dir psp/web typecheck
