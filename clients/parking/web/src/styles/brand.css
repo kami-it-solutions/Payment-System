@@ -1,0 +1,9 @@
+:root {
+  --primary: #374151;
+  --primary-foreground: #ffffff;
+  --primary-strong: #1f2937;
+  --primary-soft: #f3f4f6;
+  --highlight: #a16207;
+  --highlight-soft: #fffbeb;
+  --highlight-text: #92400e;
+}

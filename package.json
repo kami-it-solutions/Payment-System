@@ -1,0 +1,8 @@
+{
+  "name": "payment-system",
+  "private": true,
+  "packageManager": "pnpm@10.26.1",
+  "engines": { "node": ">=24" },
+  "scripts": { "prepare": "husky" },
+  "devDependencies": { "husky": "9.1.7", "lint-staged": "17.6.3" }
+}
