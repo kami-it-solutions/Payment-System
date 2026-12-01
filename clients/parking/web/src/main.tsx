@@ -1,7 +1,9 @@
 import { createRouter, RouterProvider } from '@tanstack/react-router';
+import type { ParseKeys } from 'i18next';
 import { StrictMode } from 'react';
 import { createRoot } from 'react-dom/client';
 
+import type { ShellWidth } from './components/layout/AppShell';
 import './i18n/setupI18n';
 import { routeTree } from './routeTree.gen';
 import './styles/index.css';
@@ -11,6 +13,11 @@ const router = createRouter({ routeTree });
 declare module '@tanstack/react-router' {
   interface Register {
     router: typeof router;
+  }
+
+  interface StaticDataRouteOption {
+    titleKey?: ParseKeys;
+    width?: ShellWidth;
   }
 }
 
