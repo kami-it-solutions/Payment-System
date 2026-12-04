@@ -1,2 +1,3 @@
 pnpm --dir clients/parking/web typecheck
 pnpm --dir psp/web typecheck
+dotnet build PaymentSystem.slnx -nologo -v q -warnaserror
