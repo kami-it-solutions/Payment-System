@@ -121,6 +121,19 @@ erDiagram
         timestamptz acquirer_timestamp
         timestamptz created_at
     }
+    audit_event {
+        uuid id PK
+        timestamptz occurred_at
+        varchar actor_type "Psp, Visitor, System"
+        varchar actor_id "PSP id or service name"
+        varchar action
+        varchar outcome "Success, Failure"
+        varchar resource_type
+        varchar resource_id
+        varchar source_ip
+        varchar trace_id
+        jsonb details "never card data or secrets"
+    }
 ```
 
 ## Bank rules
@@ -133,6 +146,10 @@ erDiagram
   reservation points to the exact rate it used.
 - A refund releases the reservation and raises `available_balance` again,
   once per payment request.
+- `audit_event` is append-only. The app's database user may only insert
+  and read it. It has no foreign keys, so it outlives the rows it names.
+  It is saved in the same database transaction as the change it records
+  and kept for at least 12 months.
 
 ## Links to other services
 No database checks these. Both sides store the value and match it

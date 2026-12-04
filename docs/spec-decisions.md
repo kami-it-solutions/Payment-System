@@ -27,6 +27,7 @@ The specification leaves these to the team.
 | Zone or location | Both are mentioned | One table with a kind. Both follow the same rules. | [parking.md](data-model/parking.md) |
 | Paid hours | Rules may include paid hours | A duration never runs past the end of the paid hours. The last step may end early at the end of the paid hours and is paid in full. | [parking-web](wireframes/parking-web.svg) P29 |
 | Expiry notification | Default 5 minutes, may be configurable | Configurable per visitor, default 5 minutes. Moves to the new end after an extension. | [parking-web](wireframes/parking-web.svg) P26 |
+| Audit (PCI DSS 10) | Track access and events tied to transactions | Each service keeps an append-only `audit_event` table, saved in the same database transaction as the change. The app may only insert and read it. Technical logs and traces go through OpenTelemetry. | [parking.md](data-model/parking.md), [psp.md](data-model/psp.md), [bank.md](data-model/bank.md) `audit_event` |
 
 ## Additions
 Beyond the specification.
@@ -52,3 +53,4 @@ Beyond the specification.
 - Day ticket as a direct choice next to the offer, also for extensions.
 - Event pricing with a flat daily price on event dates.
 - A separate issuer bank service.
+- A hash chain on audit events, so an edited or deleted row is detected.
