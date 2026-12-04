@@ -157,6 +157,19 @@ erDiagram
         timestamptz created_at
         timestamptz delivered_at
     }
+    audit_event {
+        uuid id PK
+        timestamptz occurred_at
+        varchar actor_type "User, Merchant, Service, System"
+        varchar actor_id "user id, API key id or service name"
+        varchar action
+        varchar outcome "Success, Failure"
+        varchar resource_type
+        varchar resource_id
+        varchar source_ip
+        varchar trace_id
+        jsonb details "never card data or secrets"
+    }
 ```
 
 ## PSP rules
@@ -170,6 +183,10 @@ erDiagram
   transaction. The worker claims rows with `FOR UPDATE SKIP LOCKED`.
 - Identity tables for roles, claims, logins and tokens (including the
   authenticator key) are not drawn.
+- `audit_event` is append-only. The app's database user may only insert
+  and read it. It has no foreign keys, so it outlives the rows it names.
+  It is saved in the same database transaction as the change it records
+  and kept for at least 12 months.
 
 ## Links to other services
 No database checks these. Both sides store the value and match it
