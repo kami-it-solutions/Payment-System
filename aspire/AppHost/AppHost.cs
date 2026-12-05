@@ -17,8 +17,12 @@ builder.AddDotnetProject("psp-api", "../../psp/api/Psp.Api/Psp.Api.csproj")
     .WithReference(pspDb)
     .WaitFor(pspDb);
 
-builder.AddDotnetProject("bank-api", "../../providers/bank/api/Bank.Api/Bank.Api.csproj")
+var bankApi = builder.AddDotnetProject("bank-api", "../../providers/bank/api/Bank.Api/Bank.Api.csproj")
     .WithReference(bankDb)
     .WaitFor(bankDb);
+
+builder.AddDotnetProject("bank-payment-page", "../../providers/bank/web/Bank.PaymentPage/Bank.PaymentPage.csproj")
+    .WithReference(bankApi)
+    .WaitFor(bankApi);
 
 builder.Build().Run();
