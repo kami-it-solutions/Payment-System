@@ -1,0 +1,5 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <ItemGroup>
+    <ProjectReference Include="../Psp.Domain/Psp.Domain.csproj" />
+  </ItemGroup>
+</Project>

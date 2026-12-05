@@ -9,4 +9,10 @@
     <Project Path="clients/parking/api/Parking.Domain/Parking.Domain.csproj" />
     <Project Path="clients/parking/api/Parking.Infrastructure/Parking.Infrastructure.csproj" />
   </Folder>
+  <Folder Name="/psp/api/">
+    <Project Path="psp/api/Psp.Api/Psp.Api.csproj" />
+    <Project Path="psp/api/Psp.Application/Psp.Application.csproj" />
+    <Project Path="psp/api/Psp.Domain/Psp.Domain.csproj" />
+    <Project Path="psp/api/Psp.Infrastructure/Psp.Infrastructure.csproj" />
+  </Folder>
 </Solution>
