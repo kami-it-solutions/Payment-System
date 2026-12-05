@@ -34,5 +34,8 @@ dotnet_naming_symbols.private_fields.applicable_accessibilities = private
 dotnet_naming_style.underscore_camel.capitalization = camel_case
 dotnet_naming_style.underscore_camel.required_prefix = _
 
+[**/Migrations/*.cs]
+generated_code = true
+
 [*.{csproj,props,targets,slnx}]
 indent_size = 2

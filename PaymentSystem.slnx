@@ -20,6 +20,7 @@
     <Project Path="providers/bank/api/Bank.Application/Bank.Application.csproj" />
     <Project Path="providers/bank/api/Bank.Domain/Bank.Domain.csproj" />
     <Project Path="providers/bank/api/Bank.Infrastructure/Bank.Infrastructure.csproj" />
+    <Project Path="providers/bank/api/Bank.Migrator/Bank.Migrator.csproj" />
   </Folder>
   <Folder Name="/providers/bank/web/">
     <Project Path="providers/bank/web/Bank.PaymentPage/Bank.PaymentPage.csproj" />
