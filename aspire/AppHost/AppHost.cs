@@ -7,6 +7,7 @@ var postgres = builder.AddPostgres("postgres")
 
 var parkingDb = postgres.AddDatabase("parkingdb");
 var pspDb = postgres.AddDatabase("pspdb");
+var bankDb = postgres.AddDatabase("bankdb");
 
 builder.AddDotnetProject("parking-api", "../../clients/parking/api/Parking.Api/Parking.Api.csproj")
     .WithReference(parkingDb)
@@ -15,5 +16,9 @@ builder.AddDotnetProject("parking-api", "../../clients/parking/api/Parking.Api/P
 builder.AddDotnetProject("psp-api", "../../psp/api/Psp.Api/Psp.Api.csproj")
     .WithReference(pspDb)
     .WaitFor(pspDb);
+
+builder.AddDotnetProject("bank-api", "../../providers/bank/api/Bank.Api/Bank.Api.csproj")
+    .WithReference(bankDb)
+    .WaitFor(bankDb);
 
 builder.Build().Run();

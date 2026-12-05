@@ -15,4 +15,10 @@
     <Project Path="psp/api/Psp.Domain/Psp.Domain.csproj" />
     <Project Path="psp/api/Psp.Infrastructure/Psp.Infrastructure.csproj" />
   </Folder>
+  <Folder Name="/providers/bank/api/">
+    <Project Path="providers/bank/api/Bank.Api/Bank.Api.csproj" />
+    <Project Path="providers/bank/api/Bank.Application/Bank.Application.csproj" />
+    <Project Path="providers/bank/api/Bank.Domain/Bank.Domain.csproj" />
+    <Project Path="providers/bank/api/Bank.Infrastructure/Bank.Infrastructure.csproj" />
+  </Folder>
 </Solution>
