@@ -3,4 +3,10 @@
     <Project Path="aspire/AppHost/AppHost.csproj" />
     <Project Path="aspire/ServiceDefaults/ServiceDefaults.csproj" />
   </Folder>
+  <Folder Name="/clients/parking/api/">
+    <Project Path="clients/parking/api/Parking.Api/Parking.Api.csproj" />
+    <Project Path="clients/parking/api/Parking.Application/Parking.Application.csproj" />
+    <Project Path="clients/parking/api/Parking.Domain/Parking.Domain.csproj" />
+    <Project Path="clients/parking/api/Parking.Infrastructure/Parking.Infrastructure.csproj" />
+  </Folder>
 </Solution>
