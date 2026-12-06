@@ -1,9 +1,13 @@
 var builder = DistributedApplication.CreateBuilder(args);
 
 var passwordDefault = new GenerateParameterDefault { MinLength = 32, Special = false };
+var keyDefault = new GenerateParameterDefault { MinLength = 64, Special = false };
 
 IResourceBuilder<ParameterResource> AddPassword(string name) =>
     builder.AddParameter(name, passwordDefault, secret: true, persist: true);
+
+IResourceBuilder<ParameterResource> AddKey(string name) =>
+    builder.AddParameter(name, keyDefault, secret: true, persist: true);
 
 var parkingOwnerPassword = AddPassword("parking-owner-password");
 var parkingAppPassword = AddPassword("parking-app-password");
@@ -11,6 +15,9 @@ var pspOwnerPassword = AddPassword("psp-owner-password");
 var pspAppPassword = AddPassword("psp-app-password");
 var bankOwnerPassword = AddPassword("bank-owner-password");
 var bankAppPassword = AddPassword("bank-app-password");
+
+var bankPanHashKey = AddKey("bank-pan-hash-key");
+var bankSecurityCodeKey = AddKey("bank-security-code-key");
 
 var postgres = builder.AddPostgres("postgres")
     .WithImageTag("18")
@@ -40,13 +47,23 @@ builder.AddDotnetProject("parking-api", "../../clients/parking/api/Parking.Api/P
     .WithReference(parkingDb)
     .WaitFor(parkingDb);
 
-builder.AddDotnetProject("psp-api", "../../psp/api/Psp.Api/Psp.Api.csproj")
+var pspApi = builder.AddDotnetProject("psp-api", "../../psp/api/Psp.Api/Psp.Api.csproj")
     .WithReference(pspDb)
     .WaitFor(pspDb);
 
 var bankMigrator = builder.AddDotnetProject("bank-migrator", "../../providers/bank/api/Bank.Migrator/Bank.Migrator.csproj")
     .WithReference(builder.AddConnectionString("bankdb-owner", PostgresLogin("bankdb", "bank_owner", bankOwnerPassword)), "bankdb")
+    .WithEnvironment("Issuing__PanHashKey", bankPanHashKey)
+    .WithEnvironment("Issuing__SecurityCodeKey", bankSecurityCodeKey)
+    .WithEnvironment("Seed__Enabled", "true")
+    .WithEnvironment("Seed__PspBaseUrl", pspApi.GetEndpoint("https"))
     .WaitFor(bankDb);
+
+builder.AddDotnetProject("bank-test-cards", "../../providers/bank/api/Bank.Migrator/Bank.Migrator.csproj")
+    .WithArgs("print-test-cards")
+    .WithEnvironment("Issuing__PanHashKey", bankPanHashKey)
+    .WithEnvironment("Issuing__SecurityCodeKey", bankSecurityCodeKey)
+    .WithExplicitStart();
 
 var bankApi = builder.AddDotnetProject("bank-api", "../../providers/bank/api/Bank.Api/Bank.Api.csproj")
     .WithReference(builder.AddConnectionString("bankdb-app", PostgresLogin("bankdb", "bank_app", bankAppPassword)), "bankdb")

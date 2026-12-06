@@ -151,6 +151,20 @@ erDiagram
   It is saved in the same database transaction as the change it records
   and kept for at least 12 months.
 
+## Seed data
+Bank code 384, which no bank has in the NBS list of 31 October 2026.
+
+| Customer | Account | Currency | Balance | Card |
+|---|---|---|---|---|
+| NS Parking System d.o.o. | 384000000000100188 | RSD | 0,00 | none, merchant account |
+| Marko Petrović | 384000000000200195 | RSD | 50.000,00 | Visa, 12/28 |
+| Jelena Jovanović | 384000000000200292 | EUR | 300,00 | Mastercard, 06/27 |
+| Nikola Nikolić | 384000000000200389 | RSD | 80,00 | DinaCard, 09/29 |
+
+Merchant NS Parking System has MERCHANT_ID 384000000000001 and belongs to
+PaymentServiceProvider. The bank-test-cards resource in the Aspire
+dashboard prints the PANs and security codes.
+
 ## Links to other services
 No database checks these. Both sides store the value and match it
 through API calls.
