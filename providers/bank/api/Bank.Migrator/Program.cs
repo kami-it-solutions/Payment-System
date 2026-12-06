@@ -9,7 +9,6 @@ var builder = Host.CreateApplicationBuilder(args);
 
 builder.AddServiceDefaults();
 builder.AddInfrastructure();
-builder.Services.AddSingleton(TimeProvider.System);
 builder.Services.AddOptions<SeedOptions>().BindConfiguration(SeedOptions.SectionName);
 builder.Services.AddScoped<DevelopmentSeeder>();
 builder.Services.AddSingleton<TestCardPrinter>();

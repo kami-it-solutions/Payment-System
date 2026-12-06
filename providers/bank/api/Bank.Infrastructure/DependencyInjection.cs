@@ -1,7 +1,11 @@
+using Bank.Application;
+using Bank.Application.Acquiring;
 using Bank.Application.Issuing;
+using Bank.Infrastructure.Acquiring;
 using Bank.Infrastructure.Issuing;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.DependencyInjection.Extensions;
 using Microsoft.Extensions.Hosting;
 
 namespace Bank.Infrastructure;
@@ -13,6 +17,16 @@ public static class DependencyInjection
         builder.AddNpgsqlDbContext<BankDbContext>(
             "bankdb",
             configureDbContextOptions: options => options.UseSnakeCaseNamingConvention());
+        builder.Services.AddScoped<IBankDbContext>(sp => sp.GetRequiredService<BankDbContext>());
+        builder.Services.TryAddSingleton(TimeProvider.System);
+
+        builder.Services.AddOptions<AcquiringKeysOptions>()
+            .BindConfiguration(AcquiringKeysOptions.SectionName)
+            .Validate(
+                o => o.CredentialEncryptionKey.Length >= AcquiringKeysOptions.MinimumKeyLength,
+                "Acquiring:CredentialEncryptionKey is missing or too short.");
+
+        builder.Services.AddSingleton<IPspSecretProtector, AesGcmPspSecretProtector>();
 
         builder.Services.AddOptions<IssuingKeysOptions>()
             .BindConfiguration(IssuingKeysOptions.SectionName)

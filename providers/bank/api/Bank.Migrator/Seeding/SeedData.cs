@@ -22,6 +22,7 @@ internal static class SeedData
     public const string PspName = "PaymentServiceProvider";
     public const string PspCallbackPath = "/api/bank/payment-results";
     public const string PspReturnPath = "/bank/return";
+    public static readonly Guid PspCredentialId = new("5d0f6a8e-3b1c-4f27-9e4a-7c2b8d1e6f30");
 
     public static readonly Guid MerchantCustomerId = new("a05dd6d1-3726-476c-91d2-896f9a54beca");
     public const string MerchantCustomerName = "NS Parking System d.o.o.";

@@ -13,6 +13,7 @@ config:
 ---
 erDiagram
     psp ||--o{ merchant : integrates
+    psp ||--o{ psp_credential : "signs with"
     customer ||--o{ account : owns
     account ||--o| merchant : "receives payments for"
     account ||--o{ card : "has"
@@ -58,6 +59,15 @@ erDiagram
         varchar return_url
         varchar status "Active, Disabled"
         timestamptz created_at
+    }
+    psp_credential {
+        uuid id PK
+        uuid psp_id FK
+        varchar key_id UK
+        bytea encrypted_secret "AES-256-GCM"
+        varchar status "Active, Revoked"
+        timestamptz created_at
+        timestamptz revoked_at
     }
     merchant {
         uuid id PK
@@ -137,6 +147,12 @@ erDiagram
 ```
 
 ## Bank rules
+- The PSP signs its requests with HTTP Message Signatures and
+  HMAC-SHA256, as described in [bank-psp-api.md](../api/bank-psp-api.md).
+  The Bank needs the secret to check them, so `psp_credential` keeps it
+  encrypted with AES-256-GCM. The key_id is bound to the ciphertext, so a
+  secret copied to another row does not decrypt. A PSP may have two active
+  credentials while it rotates keys.
 - The security code is never stored. The issuer module calculates it from
   PAN and expiry with a secret key and compares it.
 - A reservation lowers `available_balance` in one conditional update that
@@ -164,6 +180,10 @@ Bank code 384, which no bank has in the NBS list of 31 October 2026.
 Merchant NS Parking System has MERCHANT_ID 384000000000001 and belongs to
 PaymentServiceProvider. The bank-test-cards resource in the Aspire
 dashboard prints the PANs and security codes.
+
+PaymentServiceProvider has one credential with key_id `psp-key-1`. Its
+secret is a generated Aspire secret parameter that the PSP receives as
+well.
 
 ## Links to other services
 No database checks these. Both sides store the value and match it

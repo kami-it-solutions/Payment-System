@@ -31,7 +31,7 @@ sequenceDiagram
         RW->>RW: Claim RefundPending orders (FOR UPDATE SKIP LOCKED)
         RW->>PSP: POST refund (Bearer API key)<br>transaction id, full amount, Idempotency-Key = order id
         PSP->>PSP: Find or create refund (Pending)
-        PSP->>BA: Plug-in that took the payment: POST refund (HMAC or mTLS, TBD)<br>MERCHANT_ID, refund STAN, GLOBAL_TRANSACTION_ID, amount
+        PSP->>BA: Plug-in that took the payment: POST refund (HMAC-SHA256)<br>MERCHANT_ID, refund STAN, GLOBAL_TRANSACTION_ID, amount
         BA->>BA: Issuer module: release the reservation, once per payment
         BA-->>PSP: Refunded, refund id, ACQUIRER_TIMESTAMP
         PSP->>PSP: Refund Succeeded

@@ -1,3 +1,4 @@
+using Bank.Application;
 using Bank.Domain.Acquiring;
 using Bank.Domain.Issuing;
 using Microsoft.EntityFrameworkCore;
@@ -5,7 +6,7 @@ using Microsoft.EntityFrameworkCore;
 namespace Bank.Infrastructure;
 
 public sealed class BankDbContext(DbContextOptions<BankDbContext> options)
-    : DbContext(options)
+    : DbContext(options), IBankDbContext
 {
     private const int StatusMaxLength = 20;
 
@@ -14,6 +15,7 @@ public sealed class BankDbContext(DbContextOptions<BankDbContext> options)
         configurationBuilder.Properties<decimal>().HavePrecision(19, 4);
 
         configurationBuilder.Properties<PspStatus>().HaveConversion<string>().HaveMaxLength(StatusMaxLength);
+        configurationBuilder.Properties<PspCredentialStatus>().HaveConversion<string>().HaveMaxLength(StatusMaxLength);
         configurationBuilder.Properties<MerchantStatus>().HaveConversion<string>().HaveMaxLength(StatusMaxLength);
         configurationBuilder.Properties<PaymentRequestStatus>().HaveConversion<string>().HaveMaxLength(StatusMaxLength);
         configurationBuilder.Properties<CardBrand>().HaveConversion<string>().HaveMaxLength(StatusMaxLength);

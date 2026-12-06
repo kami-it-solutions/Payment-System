@@ -1,3 +1,5 @@
+using System.Text;
+using Bank.Application.Acquiring;
 using Bank.Application.Issuing;
 using Bank.Domain.Acquiring;
 using Bank.Domain.Issuing;
@@ -8,18 +10,35 @@ using Microsoft.Extensions.Options;
 namespace Bank.Migrator.Seeding;
 
 internal sealed class DevelopmentSeeder(
-    BankDbContext dbContext, IPanHasher panHasher, TimeProvider timeProvider, IOptions<SeedOptions> options)
+    BankDbContext dbContext,
+    IPanHasher panHasher,
+    IPspSecretProtector secretProtector,
+    TimeProvider timeProvider,
+    IOptions<SeedOptions> options)
 {
     public async Task SeedAsync(CancellationToken cancellationToken)
     {
-        if (await dbContext.Set<Psp>().AnyAsync(p => p.Id == SeedData.PspId, cancellationToken))
+        var now = timeProvider.GetUtcNow();
+
+        if (!await dbContext.Set<Psp>().AnyAsync(p => p.Id == SeedData.PspId, cancellationToken))
         {
-            return;
+            AddBaseData(now);
         }
 
+        var keyId = options.Value.PspKeyId
+            ?? throw new InvalidOperationException("Seed:PspKeyId is required for seeding.");
+        if (!await dbContext.Set<PspCredential>().AnyAsync(c => c.KeyId == keyId, cancellationToken))
+        {
+            AddPspCredential(keyId, now);
+        }
+
+        await dbContext.SaveChangesAsync(cancellationToken);
+    }
+
+    private void AddBaseData(DateTimeOffset now)
+    {
         var pspBaseUrl = options.Value.PspBaseUrl
             ?? throw new InvalidOperationException("Seed:PspBaseUrl is required for seeding.");
-        var now = timeProvider.GetUtcNow();
 
         dbContext.Add(new Psp
         {
@@ -61,7 +80,20 @@ internal sealed class DevelopmentSeeder(
                 CreatedAt = now,
             });
         }
+    }
 
-        await dbContext.SaveChangesAsync(cancellationToken);
+    private void AddPspCredential(string keyId, DateTimeOffset now)
+    {
+        var secret = options.Value.PspSecret
+            ?? throw new InvalidOperationException("Seed:PspSecret is required for seeding.");
+
+        dbContext.Add(new PspCredential
+        {
+            Id = SeedData.PspCredentialId,
+            PspId = SeedData.PspId,
+            KeyId = keyId,
+            EncryptedSecret = secretProtector.Protect(keyId, Encoding.UTF8.GetBytes(secret)),
+            CreatedAt = now,
+        });
     }
 }

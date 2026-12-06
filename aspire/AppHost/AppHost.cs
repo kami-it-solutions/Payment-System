@@ -18,6 +18,10 @@ var bankAppPassword = AddPassword("bank-app-password");
 
 var bankPanHashKey = AddKey("bank-pan-hash-key");
 var bankSecurityCodeKey = AddKey("bank-security-code-key");
+var bankCredentialEncryptionKey = AddKey("bank-credential-encryption-key");
+
+var pspBankKeyId = "psp-key-1";
+var pspBankSecret = AddKey("psp-bank-hmac-secret");
 
 var postgres = builder.AddPostgres("postgres")
     .WithImageTag("18")
@@ -55,8 +59,11 @@ var bankMigrator = builder.AddDotnetProject("bank-migrator", "../../providers/ba
     .WithReference(builder.AddConnectionString("bankdb-owner", PostgresLogin("bankdb", "bank_owner", bankOwnerPassword)), "bankdb")
     .WithEnvironment("Issuing__PanHashKey", bankPanHashKey)
     .WithEnvironment("Issuing__SecurityCodeKey", bankSecurityCodeKey)
+    .WithEnvironment("Acquiring__CredentialEncryptionKey", bankCredentialEncryptionKey)
     .WithEnvironment("Seed__Enabled", "true")
     .WithEnvironment("Seed__PspBaseUrl", pspApi.GetEndpoint("https"))
+    .WithEnvironment("Seed__PspKeyId", pspBankKeyId)
+    .WithEnvironment("Seed__PspSecret", pspBankSecret)
     .WaitFor(bankDb);
 
 builder.AddDotnetProject("bank-test-cards", "../../providers/bank/api/Bank.Migrator/Bank.Migrator.csproj")
@@ -67,11 +74,14 @@ builder.AddDotnetProject("bank-test-cards", "../../providers/bank/api/Bank.Migra
 
 var bankApi = builder.AddDotnetProject("bank-api", "../../providers/bank/api/Bank.Api/Bank.Api.csproj")
     .WithReference(builder.AddConnectionString("bankdb-app", PostgresLogin("bankdb", "bank_app", bankAppPassword)), "bankdb")
+    .WithEnvironment("Acquiring__CredentialEncryptionKey", bankCredentialEncryptionKey)
     .WaitFor(bankDb)
     .WaitForCompletion(bankMigrator);
 
-builder.AddDotnetProject("bank-payment-page", "../../providers/bank/web/Bank.PaymentPage/Bank.PaymentPage.csproj")
+var bankPaymentPage = builder.AddDotnetProject("bank-payment-page", "../../providers/bank/web/Bank.PaymentPage/Bank.PaymentPage.csproj")
     .WithReference(bankApi)
     .WaitFor(bankApi);
+
+bankApi.WithEnvironment("PaymentPage__BaseUrl", bankPaymentPage.GetEndpoint("https"));
 
 builder.Build().Run();

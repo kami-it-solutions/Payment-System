@@ -6,4 +6,7 @@
   <ItemGroup>
     <ProjectReference Include="../Bank.Application/Bank.Application.csproj" />
   </ItemGroup>
+  <ItemGroup>
+    <InternalsVisibleTo Include="Bank.UnitTests" />
+  </ItemGroup>
 </Project>
