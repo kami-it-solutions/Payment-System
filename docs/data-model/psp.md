@@ -177,6 +177,10 @@ erDiagram
   server-side key is kept. A merchant has at most two active keys.
 - The webhook secret is stored encrypted, because the PSP signs with it.
 - Every merchant keeps at least one active payment method.
+- `payment_method.name` is an internal English name. The checkout shows
+  the visitor text through i18n, keyed by `code`.
+- The PSP signs its requests to the Bank with a key_id and secret from its
+  configuration. That secret is never stored in the PSP database.
 - A transaction has one payment attempt. A decline is final.
 - STAN comes from a PostgreSQL sequence that cycles from 1 to 999999.
 - A final transaction status and its outbox row are saved in one database
@@ -187,6 +191,20 @@ erDiagram
   and read it. It has no foreign keys, so it outlives the rows it names.
   It is saved in the same database transaction as the change it records
   and kept for at least 12 months.
+
+## Seed data
+Client NS Parking System d.o.o. owns the merchant NS Parking System. Its
+success, failed and error URLs all point to Parking's `/payment/return`,
+which reads the outcome from the order.
+
+| Payment method | Code | Enabled | NS Parking System |
+|---|---|---|---|
+| Card | `card` | yes | subscribed |
+| IPS QR | `ips_qr` | no | not subscribed |
+
+NS Parking System has one API key with key_id `parking-key-1`. Its secret
+is a generated Aspire secret parameter that Parking receives as well. The
+card plug-in settings hold the Bank MERCHANT_ID 384000000000001.
 
 ## Links to other services
 No database checks these. Both sides store the value and match it

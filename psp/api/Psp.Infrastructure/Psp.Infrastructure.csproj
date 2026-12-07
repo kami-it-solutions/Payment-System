@@ -6,4 +6,7 @@
   <ItemGroup>
     <ProjectReference Include="../Psp.Application/Psp.Application.csproj" />
   </ItemGroup>
+  <ItemGroup>
+    <InternalsVisibleTo Include="Psp.UnitTests" />
+  </ItemGroup>
 </Project>

@@ -24,6 +24,10 @@ var bankPaymentPageKey = AddKey("bank-payment-page-key");
 var pspBankKeyId = "psp-key-1";
 var pspBankSecret = AddKey("psp-bank-hmac-secret");
 
+var pspApiKeyHashKey = AddKey("psp-api-key-hash-key");
+var parkingPspKeyId = "parking-key-1";
+var parkingPspKeySecret = AddKey("parking-psp-api-key");
+
 var postgres = builder.AddPostgres("postgres")
     .WithImageTag("18")
     .WithDataVolume()
@@ -48,13 +52,24 @@ var parkingDb = postgres.AddDatabase("parkingdb");
 var pspDb = postgres.AddDatabase("pspdb");
 var bankDb = postgres.AddDatabase("bankdb");
 
-builder.AddDotnetProject("parking-api", "../../clients/parking/api/Parking.Api/Parking.Api.csproj")
+var parkingApi = builder.AddDotnetProject("parking-api", "../../clients/parking/api/Parking.Api/Parking.Api.csproj")
     .WithReference(parkingDb)
     .WaitFor(parkingDb);
 
-var pspApi = builder.AddDotnetProject("psp-api", "../../psp/api/Psp.Api/Psp.Api.csproj")
-    .WithReference(pspDb)
+var pspMigrator = builder.AddDotnetProject("psp-migrator", "../../psp/api/Psp.Migrator/Psp.Migrator.csproj")
+    .WithReference(builder.AddConnectionString("pspdb-owner", PostgresLogin("pspdb", "psp_owner", pspOwnerPassword)), "pspdb")
+    .WithEnvironment("ApiKeys__HashKey", pspApiKeyHashKey)
+    .WithEnvironment("Seed__Enabled", "true")
+    .WithEnvironment("Seed__ParkingBaseUrl", parkingApi.GetEndpoint("https"))
+    .WithEnvironment("Seed__ParkingKeyId", parkingPspKeyId)
+    .WithEnvironment("Seed__ParkingKeySecret", parkingPspKeySecret)
     .WaitFor(pspDb);
+
+var pspApi = builder.AddDotnetProject("psp-api", "../../psp/api/Psp.Api/Psp.Api.csproj")
+    .WithReference(builder.AddConnectionString("pspdb-app", PostgresLogin("pspdb", "psp_app", pspAppPassword)), "pspdb")
+    .WithEnvironment("ApiKeys__HashKey", pspApiKeyHashKey)
+    .WaitFor(pspDb)
+    .WaitForCompletion(pspMigrator);
 
 var bankMigrator = builder.AddDotnetProject("bank-migrator", "../../providers/bank/api/Bank.Migrator/Bank.Migrator.csproj")
     .WithReference(builder.AddConnectionString("bankdb-owner", PostgresLogin("bankdb", "bank_owner", bankOwnerPassword)), "bankdb")
