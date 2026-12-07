@@ -40,6 +40,8 @@ public sealed class PaymentRequest
         };
     }
 
+    public bool IsExpiredAt(DateTimeOffset now) => Status == PaymentRequestStatus.Open && now >= ExpiresAt;
+
     public bool HasSameTerms(Money amount, string merchantDisplayName) =>
         Amount == amount && MerchantDisplayName == merchantDisplayName;
 }

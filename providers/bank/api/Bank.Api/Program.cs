@@ -1,5 +1,6 @@
 using Bank.Api.Acquiring;
 using Bank.Api.Authentication;
+using Bank.Api.PaymentPage;
 using Bank.Application;
 using Bank.Infrastructure;
 using Scalar.AspNetCore;
@@ -12,9 +13,13 @@ builder.Services.AddApplication();
 builder.Services.AddProblemDetails();
 builder.Services.AddOpenApi();
 builder.Services.AddPspAuthentication();
+builder.Services.AddPaymentPageAuthentication();
 builder.Services.AddOptions<PaymentPageOptions>()
     .BindConfiguration(PaymentPageOptions.SectionName)
     .Validate(o => o.BaseUrl is { IsAbsoluteUri: true }, "PaymentPage:BaseUrl is missing or not absolute.")
+    .Validate(
+        o => o.ServiceKey.Length >= PaymentPageOptions.MinimumServiceKeyLength,
+        "PaymentPage:ServiceKey is missing or too short.")
     .ValidateOnStart();
 
 var app = builder.Build();
@@ -32,5 +37,8 @@ app.MapDefaultEndpoints();
 app.MapGroup("/api/psp")
     .RequireAuthorization(PspAuthentication.PolicyName)
     .MapPaymentRequestEndpoints();
+app.MapGroup("/api/payment-page")
+    .RequireAuthorization(PaymentPageAuthentication.PolicyName)
+    .MapPaymentPageEndpoints();
 
 app.Run();

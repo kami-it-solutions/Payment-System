@@ -28,4 +28,7 @@
   <Folder Name="/providers/bank/web/">
     <Project Path="providers/bank/web/Bank.PaymentPage/Bank.PaymentPage.csproj" />
   </Folder>
+  <Folder Name="/providers/bank/web/tests/">
+    <Project Path="providers/bank/web/tests/Bank.PaymentPage.UnitTests/Bank.PaymentPage.UnitTests.csproj" />
+  </Folder>
 </Solution>

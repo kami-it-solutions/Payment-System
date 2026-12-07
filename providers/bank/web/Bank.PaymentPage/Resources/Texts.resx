@@ -1,0 +1,120 @@
+<?xml version="1.0" encoding="utf-8"?>
+<root>
+  <resheader name="resmimetype">
+    <value>text/microsoft-resx</value>
+  </resheader>
+  <resheader name="version">
+    <value>2.0</value>
+  </resheader>
+  <resheader name="reader">
+    <value>System.Resources.ResXResourceReader, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
+  </resheader>
+  <resheader name="writer">
+    <value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
+  </resheader>
+  <data name="Page.Title" xml:space="preserve">
+    <value>Plaćanje karticom | DNL banka</value>
+  </data>
+  <data name="Page.Heading" xml:space="preserve">
+    <value>Plaćanje karticom</value>
+  </data>
+  <data name="Header.BankName" xml:space="preserve">
+    <value>DNL banka</value>
+  </data>
+  <data name="Header.Secure" xml:space="preserve">
+    <value>Sigurno plaćanje</value>
+  </data>
+  <data name="Summary.Payee" xml:space="preserve">
+    <value>Primalac</value>
+  </data>
+  <data name="Summary.Via" xml:space="preserve">
+    <value>preko {0}</value>
+  </data>
+  <data name="Summary.Amount" xml:space="preserve">
+    <value>Iznos</value>
+  </data>
+  <data name="Summary.AmountLocked" xml:space="preserve">
+    <value>Iznos nije moguće menjati.</value>
+  </data>
+  <data name="Brands.Accepted" xml:space="preserve">
+    <value>Prihvatamo</value>
+  </data>
+  <data name="Form.CardNumber" xml:space="preserve">
+    <value>Broj kartice</value>
+  </data>
+  <data name="Form.Expiry" xml:space="preserve">
+    <value>Važi do (MM/YY)</value>
+  </data>
+  <data name="Form.SecurityCode" xml:space="preserve">
+    <value>Sigurnosni kod</value>
+  </data>
+  <data name="Form.CardHolder" xml:space="preserve">
+    <value>Ime na kartici</value>
+  </data>
+  <data name="Form.CardHolderPlaceholder" xml:space="preserve">
+    <value>ANA PETROVIC</value>
+  </data>
+  <data name="Form.Pay" xml:space="preserve">
+    <value>Plati {0}</value>
+  </data>
+  <data name="Form.ExpiresIn" xml:space="preserve">
+    <value>Forma ističe za {0}. Dozvoljen je jedan pokušaj.</value>
+  </data>
+  <data name="Form.TimeUp" xml:space="preserve">
+    <value>Vreme za plaćanje je isteklo.</value>
+  </data>
+  <data name="Form.ChecksPassed" xml:space="preserve">
+    <value>Podaci kartice su ispravni. Plaćanje još nije povezano.</value>
+  </data>
+  <data name="Validation.Required" xml:space="preserve">
+    <value>Ovo polje je obavezno.</value>
+  </data>
+  <data name="Validation.CardNumberInvalid" xml:space="preserve">
+    <value>Broj kartice nije ispravan.</value>
+  </data>
+  <data name="Validation.ExpiryFormat" xml:space="preserve">
+    <value>Unesi datum u formatu MM/YY.</value>
+  </data>
+  <data name="Validation.ExpiryPast" xml:space="preserve">
+    <value>Kartica je istekla.</value>
+  </data>
+  <data name="Validation.ExpiryTooFar" xml:space="preserve">
+    <value>Proveri datum na kartici.</value>
+  </data>
+  <data name="Validation.SecurityCodeInvalid" xml:space="preserve">
+    <value>Sigurnosni kod ima 3 cifre.</value>
+  </data>
+  <data name="Validation.CardHolderInvalid" xml:space="preserve">
+    <value>Unesi ime kako piše na kartici.</value>
+  </data>
+  <data name="Expired.Heading" xml:space="preserve">
+    <value>Forma je istekla</value>
+  </data>
+  <data name="Expired.Message" xml:space="preserve">
+    <value>Vreme za plaćanje je isteklo. Vrati se u {0} i pokreni plaćanje ponovo.</value>
+  </data>
+  <data name="Used.Heading" xml:space="preserve">
+    <value>Forma je već iskorišćena</value>
+  </data>
+  <data name="Used.Message" xml:space="preserve">
+    <value>Za ovu formu je dozvoljen samo jedan pokušaj plaćanja.</value>
+  </data>
+  <data name="Status.Back" xml:space="preserve">
+    <value>Nazad na {0}</value>
+  </data>
+  <data name="NotFound.Title" xml:space="preserve">
+    <value>Stranica nije pronađena | DNL banka</value>
+  </data>
+  <data name="NotFound.Heading" xml:space="preserve">
+    <value>Stranica nije pronađena</value>
+  </data>
+  <data name="NotFound.Message" xml:space="preserve">
+    <value>Link za plaćanje nije ispravan ili više ne postoji. Vrati se u prodavnicu i pokreni plaćanje ponovo.</value>
+  </data>
+  <data name="Unavailable.Heading" xml:space="preserve">
+    <value>Plaćanje trenutno nije dostupno</value>
+  </data>
+  <data name="Unavailable.Message" xml:space="preserve">
+    <value>Pokušaj ponovo za nekoliko minuta.</value>
+  </data>
+</root>

@@ -18,6 +18,7 @@ csharp_style_var_when_type_is_apparent = true:suggestion
 dotnet_sort_system_directives_first = true
 
 dotnet_diagnostic.IDE1006.severity = warning
+dotnet_diagnostic.CA1716.severity = none
 
 dotnet_naming_rule.constants_pascal.symbols = constants
 dotnet_naming_rule.constants_pascal.style = pascal_case

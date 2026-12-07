@@ -1,0 +1,175 @@
+@page "/pay/{PaymentId}"
+@using System.Globalization
+@using Bank.PaymentPage.BankApi
+@using Bank.PaymentPage.CardPayment
+@inject BankApiClient BankApi
+@inject CardFormValidator Validator
+@inject TimeProvider TimeProvider
+@inject IStringLocalizer<Texts> L
+
+<PageTitle>@L["Page.Title"]</PageTitle>
+
+@if (_view != PageView.Form)
+{
+    @switch (_view)
+    {
+        case PageView.Expired:
+            <StatusPanel Heading="@L["Expired.Heading"]" Message="@L["Expired.Message", _payment!.MerchantDisplayName]"
+                         BackUrl="_payment.ReturnUrl" BackText="@L["Status.Back", _payment.MerchantDisplayName]" />
+            break;
+        case PageView.Used:
+            <StatusPanel Heading="@L["Used.Heading"]" Message="@L["Used.Message"]"
+                         BackUrl="_payment!.ReturnUrl" BackText="@L["Status.Back", _payment.MerchantDisplayName]" />
+            break;
+        case PageView.NotFound:
+            <StatusPanel Heading="@L["NotFound.Heading"]" Message="@L["NotFound.Message"]" />
+            break;
+        default:
+            <StatusPanel Heading="@L["Unavailable.Heading"]" Message="@L["Unavailable.Message"]" />
+            break;
+    }
+    @* Blazor answers a post with 400 unless its form is on the page, so a late submit gets this empty one. *@
+    <form method="post" @formname="card-payment" @onsubmit="Submit" hidden></form>
+}
+else
+{
+    <h1 class="sr-only">@L["Page.Heading"]</h1>
+    <PaymentSummary MerchantName="@_payment!.MerchantDisplayName" PspName="@_payment.PspName" Amount="@_amount" />
+    <AcceptedBrands />
+    <form method="post" @formname="card-payment" @onsubmit="Submit" novalidate class="mt-6 space-y-5" data-card-form
+          data-msg-required="@ErrorText(CardFieldError.Required)"
+          data-msg-card-number-invalid="@ErrorText(CardFieldError.CardNumberInvalid)"
+          data-msg-expiry-format="@ErrorText(CardFieldError.ExpiryFormat)"
+          data-msg-expiry-past="@ErrorText(CardFieldError.ExpiryPast)"
+          data-msg-expiry-too-far="@ErrorText(CardFieldError.ExpiryTooFar)"
+          data-msg-security-code-invalid="@ErrorText(CardFieldError.SecurityCodeInvalid)"
+          data-msg-card-holder-invalid="@ErrorText(CardFieldError.CardHolderInvalid)">
+        <AntiforgeryToken />
+        <CardInput Id="card-number" Name="Input.CardNumber" Label="@L["Form.CardNumber"]"
+                   Error="@FieldError(CardField.CardNumber)" inputmode="numeric" autocomplete="cc-number"
+                   maxlength="23" placeholder="1234 5678 9012 3456" required />
+        <div class="grid grid-cols-2 gap-4">
+            <CardInput Id="card-expiry" Name="Input.Expiry" Label="@L["Form.Expiry"]"
+                       Error="@FieldError(CardField.Expiry)" inputmode="numeric" autocomplete="cc-exp"
+                       maxlength="5" placeholder="MM/YY" required />
+            <CardInput Id="card-security-code" Name="Input.SecurityCode" Label="@L["Form.SecurityCode"]"
+                       Error="@FieldError(CardField.SecurityCode)" inputmode="numeric" autocomplete="cc-csc"
+                       maxlength="3" placeholder="123" required />
+        </div>
+        <CardInput Id="card-holder" Name="Input.CardHolder" Label="@L["Form.CardHolder"]" Value="@Input?.CardHolder"
+                   Error="@FieldError(CardField.CardHolder)" autocomplete="cc-name" autocapitalize="characters"
+                   maxlength="@CardFormValidator.CardHolderMaxLength" placeholder="@L["Form.CardHolderPlaceholder"]"
+                   required />
+        @if (_checksPassed)
+        {
+            <p role="status" class="rounded-md bg-info-soft p-3 text-sm text-info-text">@L["Form.ChecksPassed"]</p>
+        }
+        <button type="submit"
+                class="inline-flex h-12 w-full items-center justify-center rounded-md bg-primary px-6 text-base font-medium text-primary-foreground transition-colors hover:bg-primary-strong disabled:opacity-50">
+            @L["Form.Pay", _amount]
+        </button>
+    </form>
+    <p class="mt-4 flex items-center justify-center gap-1.5 text-center text-sm text-muted-foreground"
+       data-timer data-msg-time-up="@L["Form.TimeUp"]">
+        <svg aria-hidden="true" class="size-4 shrink-0" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"
+             fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M12 6v6l4 2" />
+            <circle cx="12" cy="12" r="10" />
+        </svg>
+        <span>@_expiresInParts[0]<time datetime="@_timeLeftIso" data-seconds-left="@_secondsLeft">@_timeLeft</time>@_expiresInParts[1]</span>
+    </p>
+}
+
+@code {
+    [Parameter]
+    public string PaymentId { get; set; } = "";
+
+    [CascadingParameter]
+    public HttpContext HttpContext { get; set; } = default!;
+
+    [SupplyParameterFromForm(FormName = "card-payment")]
+    private CardFormInput? Input { get; set; }
+
+    private PaymentDetails? _payment;
+    private PageView _view = PageView.Unavailable;
+    private Dictionary<CardField, CardFieldError> _errors = [];
+    private bool _checksPassed;
+    private string _amount = "";
+    private int _secondsLeft;
+    private string _timeLeft = "";
+    private string _timeLeftIso = "";
+    private string[] _expiresInParts = ["", ""];
+
+    protected override async Task OnInitializedAsync()
+    {
+        Input ??= new CardFormInput();
+
+        if (!Guid.TryParseExact(PaymentId, "D", out var paymentId))
+        {
+            ShowStatus(PageView.NotFound, StatusCodes.Status404NotFound);
+            return;
+        }
+
+        var lookup = await BankApi.GetPaymentAsync(paymentId, HttpContext.RequestAborted);
+        _payment = lookup.Payment;
+
+        switch (lookup.Outcome)
+        {
+            case PaymentLookupOutcome.NotFound:
+                ShowStatus(PageView.NotFound, StatusCodes.Status404NotFound);
+                return;
+            case PaymentLookupOutcome.Unavailable:
+                ShowStatus(PageView.Unavailable, StatusCodes.Status503ServiceUnavailable);
+                return;
+        }
+
+        _view = _payment!.State switch
+        {
+            PaymentState.Open => PageView.Form,
+            PaymentState.Expired => PageView.Expired,
+            _ => PageView.Used,
+        };
+        _amount = AmountFormatter.Format(_payment.Amount, _payment.Currency, CultureInfo.CurrentCulture);
+        SetTimeLeft(_payment.ExpiresAt - TimeProvider.GetUtcNow());
+    }
+
+    private void Submit()
+    {
+        if (_view != PageView.Form)
+        {
+            return;
+        }
+
+        _errors = Validator.Validate(Input!);
+        _checksPassed = _errors.Count == 0;
+    }
+
+    private void SetTimeLeft(TimeSpan left)
+    {
+        _secondsLeft = Math.Max(0, (int)Math.Ceiling(left.TotalSeconds));
+        var minutes = _secondsLeft / 60;
+        var seconds = _secondsLeft % 60;
+        _timeLeft = string.Create(CultureInfo.InvariantCulture, $"{minutes:00}:{seconds:00}");
+        _timeLeftIso = string.Create(CultureInfo.InvariantCulture, $"PT{minutes}M{seconds}S");
+        _expiresInParts = L["Form.ExpiresIn"].Value.Split("{0}");
+    }
+
+    private string? FieldError(CardField field) => _errors.TryGetValue(field, out var error) ? ErrorText(error) : null;
+
+    private string ErrorText(CardFieldError error) => L[$"Validation.{error}"];
+
+    private void ShowStatus(PageView view, int statusCode)
+    {
+        _view = view;
+        HttpContext.Response.StatusCode = statusCode;
+    }
+
+    private enum PageView
+    {
+        Form,
+        Expired,
+        Used,
+        NotFound,
+        Unavailable,
+    }
+}

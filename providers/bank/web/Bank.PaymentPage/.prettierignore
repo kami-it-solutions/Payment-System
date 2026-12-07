@@ -1,0 +1,5 @@
+bin
+obj
+pnpm-lock.yaml
+wwwroot/app.css
+wwwroot/fonts

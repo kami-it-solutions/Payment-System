@@ -1,0 +1,24 @@
+@inject IStringLocalizer<Texts> L
+
+<p class="mt-6 flex flex-wrap items-center gap-2 text-sm text-muted-foreground">
+    @L["Brands.Accepted"]
+    @foreach (var brand in _brands)
+    {
+        <span data-brand="@brand.Id" data-prefixes="@brand.Prefixes"
+              class="flex h-8 w-12 items-center justify-center rounded-sm border border-border bg-background px-1.5 transition-opacity data-active:border-primary data-active:ring-1 data-active:ring-primary data-dimmed:opacity-30">
+            <img src="@($"images/cards/{brand.Id}.svg")" alt="@brand.Name" class="max-h-5 w-full object-contain" />
+        </span>
+    }
+</p>
+
+@code {
+    // A new brand needs one line here and its logo in wwwroot/images/cards. Prefixes are single values or ranges.
+    private static readonly CardBrand[] _brands =
+    [
+        new("visa", "Visa", "4"),
+        new("mastercard", "Mastercard", "51-55 2221-2720"),
+        new("dinacard", "DinaCard", "9891"),
+    ];
+
+    private sealed record CardBrand(string Id, string Name, string Prefixes);
+}

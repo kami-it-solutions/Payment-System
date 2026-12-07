@@ -1,5 +1,5 @@
 {
-  "name": "bank-design-preview",
+  "name": "bank-payment-page",
   "private": true,
   "type": "module",
   "packageManager": "pnpm@10.26.1",
@@ -7,8 +7,8 @@
     "node": ">=24"
   },
   "scripts": {
-    "build": "tailwindcss -i styles/index.css -o dist/styles.css",
-    "dev": "tailwindcss -i styles/index.css -o dist/styles.css --watch",
+    "build": "tailwindcss -i styles/app.css -o wwwroot/app.css && node scripts/copy-fonts.mjs",
+    "dev": "tailwindcss -i styles/app.css -o wwwroot/app.css --watch",
     "format": "prettier --write .",
     "format:check": "prettier --check ."
   },

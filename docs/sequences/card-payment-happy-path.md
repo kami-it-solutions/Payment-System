@@ -38,11 +38,11 @@ sequenceDiagram
     BA-->>PSP: PAYMENT_ID, PAYMENT_URL
     PSP-->>CW: PAYMENT_URL
     CW->>BP: Same-tab redirect to PAYMENT_URL
-    BP->>BA: Get payment request
-    BA-->>BP: Amount, currency, merchant display name (read-only)
-    BP-->>V: Card form with accepted card logos
+    BP->>BA: GET payment request (Bearer service key)
+    BA-->>BP: Payee, PSP name, amount, currency, state Open,<br>expiry time, PSP return URL (read-only)
+    BP-->>V: Card form with accepted card logos and the time left
     V->>BP: Submit PAN, SECURITY_CODE, CARD_HOLDER_NAME, MM/YY
-    BP->>BP: Validate Luhn and MM/YY
+    BP->>BP: Repeat every check: Luhn, MM/YY not in the past,<br>3-digit code, name
     BP->>BA: Process payment
     BA->>BA: Open to Processing in one atomic update
     BA->>BA: Issuer module: check card, convert at the Bank's selling rate<br>when the account currency differs, reserve the amount

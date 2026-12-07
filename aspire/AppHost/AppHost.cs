@@ -19,6 +19,7 @@ var bankAppPassword = AddPassword("bank-app-password");
 var bankPanHashKey = AddKey("bank-pan-hash-key");
 var bankSecurityCodeKey = AddKey("bank-security-code-key");
 var bankCredentialEncryptionKey = AddKey("bank-credential-encryption-key");
+var bankPaymentPageKey = AddKey("bank-payment-page-key");
 
 var pspBankKeyId = "psp-key-1";
 var pspBankSecret = AddKey("psp-bank-hmac-secret");
@@ -75,11 +76,13 @@ builder.AddDotnetProject("bank-test-cards", "../../providers/bank/api/Bank.Migra
 var bankApi = builder.AddDotnetProject("bank-api", "../../providers/bank/api/Bank.Api/Bank.Api.csproj")
     .WithReference(builder.AddConnectionString("bankdb-app", PostgresLogin("bankdb", "bank_app", bankAppPassword)), "bankdb")
     .WithEnvironment("Acquiring__CredentialEncryptionKey", bankCredentialEncryptionKey)
+    .WithEnvironment("PaymentPage__ServiceKey", bankPaymentPageKey)
     .WaitFor(bankDb)
     .WaitForCompletion(bankMigrator);
 
 var bankPaymentPage = builder.AddDotnetProject("bank-payment-page", "../../providers/bank/web/Bank.PaymentPage/Bank.PaymentPage.csproj")
     .WithReference(bankApi)
+    .WithEnvironment("BankApi__ServiceKey", bankPaymentPageKey)
     .WaitFor(bankApi);
 
 bankApi.WithEnvironment("PaymentPage__BaseUrl", bankPaymentPage.GetEndpoint("https"));

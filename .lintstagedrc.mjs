@@ -16,7 +16,9 @@ export default {
     'pnpm --dir psp/web exec eslint --fix',
   ],
   'psp/web/**/*.{js,css,json,md}': 'pnpm --dir psp/web exec prettier --write',
-  'providers/bank/design-preview/**/*.{html,css,json,md}':
-    'pnpm --dir providers/bank/design-preview exec prettier --write',
+  'providers/bank/web/Bank.PaymentPage/{styles,wwwroot,scripts}/**/*.{js,mjs,css}':
+    'pnpm --dir providers/bank/web/Bank.PaymentPage exec prettier --write',
+  'providers/bank/web/Bank.PaymentPage/*.json':
+    'pnpm --dir providers/bank/web/Bank.PaymentPage exec prettier --write',
   '**/*.cs': (files) => `dotnet format PaymentSystem.slnx --include ${relativeToRoot(files)}`,
 };

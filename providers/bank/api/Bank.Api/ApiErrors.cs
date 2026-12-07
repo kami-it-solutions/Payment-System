@@ -6,6 +6,7 @@ internal static class ApiErrors
     public const string ValidationFailed = "VALIDATION_FAILED";
     public const string UnknownMerchant = "UNKNOWN_MERCHANT";
     public const string IdempotencyConflict = "IDEMPOTENCY_CONFLICT";
+    public const string PaymentRequestNotFound = "PAYMENT_REQUEST_NOT_FOUND";
 
     public const string Required = "REQUIRED";
     public const string TooLong = "TOO_LONG";

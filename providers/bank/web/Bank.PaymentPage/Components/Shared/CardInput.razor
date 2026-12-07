@@ -1,0 +1,30 @@
+<div class="space-y-2">
+    <label for="@Id" class="text-sm font-medium">@Label</label>
+    <input id="@Id" name="@Name" type="text" value="@Value" aria-describedby="@ErrorId"
+           aria-invalid="@(Error is null ? null : "true")"
+           class="h-11 w-full rounded-md border border-input bg-background px-3 text-base placeholder:text-muted-foreground aria-invalid:border-destructive"
+           @attributes="InputAttributes" />
+    <p id="@ErrorId" class="text-sm text-destructive empty:hidden" aria-live="polite">@Error</p>
+</div>
+
+@code {
+    [Parameter, EditorRequired]
+    public string Id { get; set; } = "";
+
+    [Parameter, EditorRequired]
+    public string Name { get; set; } = "";
+
+    [Parameter, EditorRequired]
+    public string Label { get; set; } = "";
+
+    [Parameter]
+    public string? Value { get; set; }
+
+    [Parameter]
+    public string? Error { get; set; }
+
+    [Parameter(CaptureUnmatchedValues = true)]
+    public IReadOnlyDictionary<string, object>? InputAttributes { get; set; }
+
+    private string ErrorId => $"{Id}-error";
+}
