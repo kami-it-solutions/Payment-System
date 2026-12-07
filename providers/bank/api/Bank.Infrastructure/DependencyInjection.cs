@@ -35,7 +35,8 @@ public static class DependencyInjection
                 "Issuing:PanHashKey is missing or too short.")
             .Validate(
                 o => o.SecurityCodeKey.Length >= IssuingKeysOptions.MinimumKeyLength,
-                "Issuing:SecurityCodeKey is missing or too short.");
+                "Issuing:SecurityCodeKey is missing or too short.")
+            .ValidateOnStart();
 
         builder.Services.AddSingleton<IPanHasher, HmacPanHasher>();
         builder.Services.AddSingleton<ISecurityCodeCalculator, HmacSecurityCodeCalculator>();

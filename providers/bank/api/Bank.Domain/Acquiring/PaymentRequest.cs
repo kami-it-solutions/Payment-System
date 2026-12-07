@@ -42,6 +42,34 @@ public sealed class PaymentRequest
 
     public bool IsExpiredAt(DateTimeOffset now) => Status == PaymentRequestStatus.Open && now >= ExpiresAt;
 
+    public bool IsCompleted =>
+        Status is PaymentRequestStatus.Approved or PaymentRequestStatus.Declined or PaymentRequestStatus.Error;
+
     public bool HasSameTerms(Money amount, string merchantDisplayName) =>
         Amount == amount && MerchantDisplayName == merchantDisplayName;
+
+    public void Approve(Guid cardId, Guid globalTransactionId, DateTimeOffset now) =>
+        Complete(PaymentRequestStatus.Approved, null, cardId, globalTransactionId, now);
+
+    public void Decline(string resultCode, Guid? cardId, Guid globalTransactionId, DateTimeOffset now) =>
+        Complete(PaymentRequestStatus.Declined, resultCode, cardId, globalTransactionId, now);
+
+    public void Fail(string resultCode, Guid? cardId, Guid globalTransactionId, DateTimeOffset now) =>
+        Complete(PaymentRequestStatus.Error, resultCode, cardId, globalTransactionId, now);
+
+    private void Complete(
+        PaymentRequestStatus status, string? resultCode, Guid? cardId, Guid globalTransactionId, DateTimeOffset now)
+    {
+        if (Status != PaymentRequestStatus.Processing)
+        {
+            throw new InvalidOperationException($"Payment request {Id} is {Status}, not Processing.");
+        }
+
+        Status = status;
+        ResultCode = resultCode;
+        CardId = cardId;
+        GlobalTransactionId = globalTransactionId;
+        AcquirerTimestamp = now;
+        CompletedAt = now;
+    }
 }

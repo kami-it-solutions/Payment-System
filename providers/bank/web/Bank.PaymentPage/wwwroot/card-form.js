@@ -183,7 +183,12 @@
     if (invalid.length > 0) {
       event.preventDefault();
       invalid[0].input.focus();
+      return;
     }
+    const button = form.querySelector('button[type="submit"]');
+    button.disabled = true;
+    button.textContent = form.dataset.msgProcessing;
+    form.setAttribute('aria-busy', 'true');
   });
 
   const timer = document.querySelector('[data-timer]');

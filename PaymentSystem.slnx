@@ -23,6 +23,7 @@
     <Project Path="providers/bank/api/Bank.Migrator/Bank.Migrator.csproj" />
   </Folder>
   <Folder Name="/providers/bank/api/tests/">
+    <Project Path="providers/bank/api/tests/Bank.IntegrationTests/Bank.IntegrationTests.csproj" />
     <Project Path="providers/bank/api/tests/Bank.UnitTests/Bank.UnitTests.csproj" />
   </Folder>
   <Folder Name="/providers/bank/web/">

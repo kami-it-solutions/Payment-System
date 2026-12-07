@@ -8,5 +8,6 @@
   </ItemGroup>
   <ItemGroup>
     <InternalsVisibleTo Include="Bank.UnitTests" />
+    <InternalsVisibleTo Include="Bank.IntegrationTests" />
   </ItemGroup>
 </Project>

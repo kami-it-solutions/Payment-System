@@ -42,4 +42,45 @@ when the PSP asks for the status. Every status after Open is `Used`.
 | 401 | `UNAUTHENTICATED` |
 | 404 | `PAYMENT_REQUEST_NOT_FOUND` |
 
+## Pay with a card
+`POST /api/payment-page/payment-requests/{paymentId}/card-payment`
+
+| JSON field | Format |
+|---|---|
+| `pan` | 12 to 19 digits, no spaces |
+| `expiryMonth` | 1 to 12 |
+| `expiryYear` | four digits, 2028 |
+| `securityCode` | 3 digits |
+
+The cardholder name is checked on the page and not sent, because the
+specification checks a card by PAN, expiry and security code.
+
+Everything runs in one database transaction. The request moves from Open
+to Processing in one conditional update, the issuer module finds the card
+by its PAN hash and checks expiry and security code, the available balance
+is lowered in one conditional update, the reservation is saved, and the
+request ends Approved, Declined or Error. If anything fails, the
+transaction rolls back and the form stays open.
+
+A second submit of the same form waits for the first and gets its stored
+result. The new card data is ignored.
+
+| Status | Body |
+|---|---|
+| 200 | `status` (`Approved`, `Declined`, `Error`) and `resultCode` |
+| 400 | `VALIDATION_FAILED` with the fields |
+| 401 | `UNAUTHENTICATED` |
+| 404 | `PAYMENT_REQUEST_NOT_FOUND` |
+| 409 | `PAYMENT_REQUEST_EXPIRED`, the request is now Expired |
+
+| `resultCode` | Status | Meaning |
+|---|---|---|
+| `INVALID_CARD_DATA` | Declined | unknown card, wrong or past expiry, wrong security code |
+| `CARD_BLOCKED` | Declined | the card is blocked |
+| `INSUFFICIENT_FUNDS` | Declined | the available balance does not cover the amount |
+| `CURRENCY_NOT_SUPPORTED` | Error | the account has another currency, until conversion is built |
+
+The response never repeats card data. Logs keep only the payment id,
+status, result code and card id.
+
 Errors are `application/problem+json` (RFC 9457) with a `code` field.

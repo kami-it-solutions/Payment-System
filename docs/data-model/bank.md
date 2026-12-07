@@ -158,6 +158,12 @@ erDiagram
 - A reservation lowers `available_balance` in one conditional update that
   succeeds only when the balance covers the amount. `balance` stays the
   same because there is no clearing and settlement.
+- A card payment runs in one database transaction: Open to Processing,
+  card checks, the balance update, the reservation and the final status.
+  `result_code` is empty for Approved and otherwise one of
+  `INVALID_CARD_DATA`, `CARD_BLOCKED`, `INSUFFICIENT_FUNDS` or
+  `CURRENCY_NOT_SUPPORTED`. `global_transaction_id` and
+  `acquirer_timestamp` are set on every final status.
 - Exchange rate rows are never changed. Each fetch adds a row, so every
   reservation points to the exact rate it used.
 - A refund releases the reservation and raises `available_balance` again,

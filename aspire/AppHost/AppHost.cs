@@ -75,6 +75,8 @@ builder.AddDotnetProject("bank-test-cards", "../../providers/bank/api/Bank.Migra
 
 var bankApi = builder.AddDotnetProject("bank-api", "../../providers/bank/api/Bank.Api/Bank.Api.csproj")
     .WithReference(builder.AddConnectionString("bankdb-app", PostgresLogin("bankdb", "bank_app", bankAppPassword)), "bankdb")
+    .WithEnvironment("Issuing__PanHashKey", bankPanHashKey)
+    .WithEnvironment("Issuing__SecurityCodeKey", bankSecurityCodeKey)
     .WithEnvironment("Acquiring__CredentialEncryptionKey", bankCredentialEncryptionKey)
     .WithEnvironment("PaymentPage__ServiceKey", bankPaymentPageKey)
     .WaitFor(bankDb)

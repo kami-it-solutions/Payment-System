@@ -48,10 +48,11 @@ sequenceDiagram
 
     Note over V,BA: After the card form is submitted
     V->>BP: Submit card details
-    BP->>BA: Process payment
-    BA->>BA: Open to Processing in one atomic update
+    BP->>BA: POST card payment
+    BA->>BA: Begin transaction, Open to Processing in one conditional update
+    Note over BP,BA: A second submit of the same form waits for the first<br>and gets its stored result
     alt Card declined (wrong card data, expired card, not enough funds)
-        BA->>BA: Declined, nothing reserved
+        BA->>BA: Declined with INVALID_CARD_DATA, CARD_BLOCKED<br>or INSUFFICIENT_FUNDS, nothing reserved, commit
         BA->>PSP: Signed result callback, status Declined
         PSP->>PSP: Transaction Failed and webhook outbox row
         PSP-->>BA: 200
@@ -64,7 +65,7 @@ sequenceDiagram
         PA-->>PW: Failed
         PW-->>V: Payment failed, "Pokušaj ponovo" starts a new order
     else Bank technical error (for example RATE_UNAVAILABLE)
-        BA->>BA: Error, nothing reserved
+        BA->>BA: Error, nothing reserved, commit
         BA->>PSP: Signed result callback, status Error
         PSP->>PSP: Transaction Error and webhook outbox row
         PSP-->>BA: 200

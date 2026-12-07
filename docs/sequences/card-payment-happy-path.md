@@ -43,10 +43,10 @@ sequenceDiagram
     BP-->>V: Card form with accepted card logos and the time left
     V->>BP: Submit PAN, SECURITY_CODE, CARD_HOLDER_NAME, MM/YY
     BP->>BP: Repeat every check: Luhn, MM/YY not in the past,<br>3-digit code, name
-    BP->>BA: Process payment
-    BA->>BA: Open to Processing in one atomic update
-    BA->>BA: Issuer module: check card, convert at the Bank's selling rate<br>when the account currency differs, reserve the amount
-    BA->>BA: Approved, GLOBAL_TRANSACTION_ID, ACQUIRER_TIMESTAMP
+    BP->>BA: POST card payment (Bearer service key)<br>PAN, MM, YY, SECURITY_CODE
+    BA->>BA: Begin transaction, Open to Processing in one conditional update
+    BA->>BA: Issuer module: find the card by PAN hash, check expiry<br>and security code, convert at the Bank's selling rate when the<br>account currency differs, lower available_balance in one<br>conditional update and save the reservation
+    BA->>BA: Approved, GLOBAL_TRANSACTION_ID, ACQUIRER_TIMESTAMP, commit
     BA->>PSP: Signed result callback<br>STAN, status, amount, GLOBAL_TRANSACTION_ID, ACQUIRER_TIMESTAMP
     PSP->>PSP: Verify signature, compare amount with the transaction
     PSP->>PSP: Transaction Succeeded and webhook outbox row<br>in one database transaction
