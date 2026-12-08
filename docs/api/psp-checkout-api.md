@@ -1,6 +1,6 @@
 # PSP API for the checkout web
 
-The Psp.Api endpoint the PSP checkout web reads. It needs no key. The
+The Psp.Api endpoints the PSP checkout web calls. They need no key. The
 transaction id in the checkout URL is a random UUID v4 and is the only
 access.
 
@@ -35,3 +35,35 @@ reads as Expired. Responses carry `Cache-Control: no-store`.
 | 404 | `TRANSACTION_NOT_FOUND` |
 
 Errors are `application/problem+json` (RFC 9457) with a `code` field.
+
+## Start a payment
+`POST /api/checkout/transactions/{transactionId}/payments`
+
+| JSON field | Content |
+|---|---|
+| `method` | a payment method code from the checkout details, for example `card` |
+
+The PSP passes the choice to the plug-in registered for the code. The
+card plug-in sends the Bank payment request and gets back PAYMENT_ID and
+PAYMENT_URL. The browser then goes to the returned URL in the same tab
+and replaces the checkout in its history, as a server redirect would.
+
+- The transaction stays Initiated until the plug-in hands out a payment
+  URL, then becomes Processing. A failed provider call leaves the
+  checkout Open, so the visitor can try again.
+- A transaction has one payment attempt. A repeated call returns the
+  stored URL, or retries the provider with the same STAN and
+  PSP_TIMESTAMP when no URL was handed out yet.
+- The card plug-in retries a timeout or 5xx from the Bank once.
+
+| Status | Body |
+|---|---|
+| 200 | `redirectUrl`, where the browser goes next |
+| 400 | `VALIDATION_FAILED`, `method` is `REQUIRED` or `TOO_LONG` |
+| 404 | `TRANSACTION_NOT_FOUND` |
+| 409 | `TRANSACTION_EXPIRED`, `TRANSACTION_ALREADY_USED`, or `PAYMENT_ALREADY_STARTED` with another method |
+| 422 | `PAYMENT_METHOD_NOT_AVAILABLE`, the merchant has not subscribed to the method or the PSP has disabled it |
+| 502 | `PROVIDER_ERROR`, the provider refused the request, which points to a configuration problem |
+| 503 | `PROVIDER_UNAVAILABLE`, the provider did not answer, even after the retry |
+
+Responses carry `Cache-Control: no-store`.

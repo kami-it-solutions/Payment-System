@@ -36,14 +36,14 @@ sequenceDiagram
         PA->>PSP: POST init transaction, same MERCHANT_ORDER_ID
         Note over PA,PSP: Safe even if the first call reached the PSP
     else Bank unreachable at payment request
-        CW->>PSP: POST start card payment
+        CW->>PSP: POST start payment, method card
         PSP->>BA: POST payment request
         BA--xPSP: Timeout or 5xx
         PSP->>BA: Retry with the same STAN
         BA--xPSP: Timeout or 5xx
-        PSP-->>CW: 503 BANK_UNAVAILABLE
+        PSP-->>CW: 503 PROVIDER_UNAVAILABLE, transaction stays Initiated
         CW-->>V: Error with "Pokušaj ponovo"
-        Note over PSP,BA: No PAYMENT_URL was handed out, so nothing can be paid.<br>If the visitor leaves, the abandonment rules apply.
+        Note over PSP,BA: No PAYMENT_URL was handed out, so nothing can be paid.<br>"Pokušaj ponovo" sends the same STAN and PSP_TIMESTAMP again.<br>If the visitor leaves, the abandonment rules apply.
     end
 
     Note over V,BA: After the card form is submitted

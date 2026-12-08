@@ -2,7 +2,9 @@ using Microsoft.EntityFrameworkCore;
 using Psp.Application;
 using Psp.Domain.Merchants;
 using Psp.Domain.PaymentMethods;
+using Psp.Domain.Payments;
 using Psp.Domain.Transactions;
+using Psp.PaymentMethods.Card;
 
 namespace Psp.Infrastructure;
 
@@ -20,8 +22,11 @@ public sealed class PspDbContext(DbContextOptions<PspDbContext> options)
         configurationBuilder.Properties<ApiKeyStatus>().HaveConversion<string>().HaveMaxLength(StatusMaxLength);
         configurationBuilder.Properties<MerchantPaymentMethodStatus>().HaveConversion<string>().HaveMaxLength(StatusMaxLength);
         configurationBuilder.Properties<TransactionStatus>().HaveConversion<string>().HaveMaxLength(StatusMaxLength);
+        configurationBuilder.Properties<PaymentAttemptStatus>().HaveConversion<string>().HaveMaxLength(StatusMaxLength);
     }
 
     protected override void OnModelCreating(ModelBuilder modelBuilder) =>
-        modelBuilder.ApplyConfigurationsFromAssembly(typeof(PspDbContext).Assembly);
+        modelBuilder
+            .ApplyConfigurationsFromAssembly(typeof(PspDbContext).Assembly)
+            .ApplyCardPaymentModel();
 }

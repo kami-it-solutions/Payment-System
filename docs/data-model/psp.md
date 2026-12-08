@@ -124,7 +124,6 @@ erDiagram
         char stan "UK with bank_merchant_id, psp_timestamp"
         timestamptz psp_timestamp
         uuid payment_id UK "PAYMENT_ID"
-        varchar payment_url
         timestamptz acquirer_timestamp
     }
     refund {
@@ -182,6 +181,9 @@ erDiagram
 - The PSP signs its requests to the Bank with a key_id and secret from its
   configuration. That secret is never stored in the PSP database.
 - A transaction has one payment attempt. A decline is final.
+- A transaction stays Initiated until a plug-in hands out the
+  provider's payment URL, which `payment_attempt.redirect_url` keeps.
+  Then the attempt is Redirected and the transaction Processing.
 - STAN comes from a PostgreSQL sequence that cycles from 1 to 999999.
 - A final transaction status and its outbox row are saved in one database
   transaction. The worker claims rows with `FOR UPDATE SKIP LOCKED`.
@@ -220,4 +222,5 @@ through API calls.
 | `payment_attempt.paid_at` | Bank `payment_request.acquirer_timestamp`, Parking `parking_order.paid_at` | callback, webhook |
 | `card_merchant_config.bank_merchant_id` | Bank `merchant.merchant_id` | payment request, refund |
 | `card_payment` stan, psp_timestamp, payment_id | Bank `payment_request` | payment request, callback, status query |
+| `payment_attempt.redirect_url` for card | Bank PAYMENT_URL | payment request |
 | `card_refund` refund_stan, psp_timestamp, bank_refund_id | Bank `refund` | refund |

@@ -3,6 +3,7 @@ using Psp.Api.Checkout;
 using Psp.Api.Transactions;
 using Psp.Application;
 using Psp.Infrastructure;
+using Psp.PaymentMethods.Card;
 using Scalar.AspNetCore;
 
 var builder = WebApplication.CreateBuilder(args);
@@ -10,6 +11,7 @@ var builder = WebApplication.CreateBuilder(args);
 builder.AddServiceDefaults();
 builder.AddInfrastructure();
 builder.Services.AddApplication();
+builder.Services.AddCardPayments();
 builder.Services.AddProblemDetails();
 builder.Services.AddOpenApi();
 builder.Services.AddMerchantAuthentication();

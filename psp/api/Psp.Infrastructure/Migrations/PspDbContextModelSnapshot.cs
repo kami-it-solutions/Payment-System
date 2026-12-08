@@ -23,6 +23,11 @@ namespace Psp.Infrastructure.Migrations
 
             NpgsqlModelBuilderExtensions.UseIdentityByDefaultColumns(modelBuilder);
 
+            modelBuilder.HasSequence<int>("card_stan")
+                .HasMin(1L)
+                .HasMax(999999L)
+                .IsCyclic();
+
             modelBuilder.Entity("Psp.Domain.Merchants.ApiKey", b =>
                 {
                     b.Property<Guid>("Id")
@@ -221,6 +226,49 @@ namespace Psp.Infrastructure.Migrations
                     b.ToTable("payment_method", (string)null);
                 });
 
+            modelBuilder.Entity("Psp.Domain.Payments.PaymentAttempt", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid")
+                        .HasColumnName("id");
+
+                    b.Property<DateTimeOffset>("CreatedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("created_at");
+
+                    b.Property<Guid>("PaymentMethodId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("payment_method_id");
+
+                    b.Property<string>("RedirectUrl")
+                        .HasMaxLength(2048)
+                        .HasColumnType("character varying(2048)")
+                        .HasColumnName("redirect_url");
+
+                    b.Property<string>("Status")
+                        .IsRequired()
+                        .HasMaxLength(20)
+                        .HasColumnType("character varying(20)")
+                        .HasColumnName("status");
+
+                    b.Property<Guid>("TransactionId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("transaction_id");
+
+                    b.HasKey("Id")
+                        .HasName("pk_payment_attempt");
+
+                    b.HasIndex("PaymentMethodId")
+                        .HasDatabaseName("ix_payment_attempt_payment_method_id");
+
+                    b.HasIndex("TransactionId")
+                        .IsUnique()
+                        .HasDatabaseName("ix_payment_attempt_transaction_id");
+
+                    b.ToTable("payment_attempt", (string)null);
+                });
+
             modelBuilder.Entity("Psp.Domain.Transactions.Transaction", b =>
                 {
                     b.Property<Guid>("Id")
@@ -290,6 +338,69 @@ namespace Psp.Infrastructure.Migrations
                         });
                 });
 
+            modelBuilder.Entity("Psp.PaymentMethods.Card.CardMerchantConfig", b =>
+                {
+                    b.Property<Guid>("MerchantId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("merchant_id");
+
+                    b.Property<string>("BankMerchantId")
+                        .IsRequired()
+                        .HasMaxLength(32)
+                        .HasColumnType("character varying(32)")
+                        .HasColumnName("bank_merchant_id");
+
+                    b.Property<DateTimeOffset>("UpdatedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("updated_at");
+
+                    b.HasKey("MerchantId")
+                        .HasName("pk_card_merchant_config");
+
+                    b.ToTable("card_merchant_config", (string)null);
+                });
+
+            modelBuilder.Entity("Psp.PaymentMethods.Card.CardPayment", b =>
+                {
+                    b.Property<Guid>("PaymentAttemptId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("payment_attempt_id");
+
+                    b.Property<string>("BankMerchantId")
+                        .IsRequired()
+                        .HasMaxLength(32)
+                        .HasColumnType("character varying(32)")
+                        .HasColumnName("bank_merchant_id");
+
+                    b.Property<Guid?>("PaymentId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("payment_id");
+
+                    b.Property<DateTimeOffset>("PspTimestamp")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("psp_timestamp");
+
+                    b.Property<string>("Stan")
+                        .IsRequired()
+                        .HasMaxLength(6)
+                        .HasColumnType("character(6)")
+                        .HasColumnName("stan")
+                        .IsFixedLength();
+
+                    b.HasKey("PaymentAttemptId")
+                        .HasName("pk_card_payment");
+
+                    b.HasIndex("PaymentId")
+                        .IsUnique()
+                        .HasDatabaseName("ix_card_payment_payment_id");
+
+                    b.HasIndex("BankMerchantId", "Stan", "PspTimestamp")
+                        .IsUnique()
+                        .HasDatabaseName("ix_card_payment_bank_merchant_id_stan_psp_timestamp");
+
+                    b.ToTable("card_payment", (string)null);
+                });
+
             modelBuilder.Entity("Psp.Domain.Merchants.ApiKey", b =>
                 {
                     b.HasOne("Psp.Domain.Merchants.Merchant", null)
@@ -327,6 +438,23 @@ namespace Psp.Infrastructure.Migrations
                         .HasConstraintName("fk_merchant_payment_method_payment_method_payment_method_id");
                 });
 
+            modelBuilder.Entity("Psp.Domain.Payments.PaymentAttempt", b =>
+                {
+                    b.HasOne("Psp.Domain.PaymentMethods.PaymentMethod", null)
+                        .WithMany()
+                        .HasForeignKey("PaymentMethodId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired()
+                        .HasConstraintName("fk_payment_attempt_payment_method_payment_method_id");
+
+                    b.HasOne("Psp.Domain.Transactions.Transaction", null)
+                        .WithOne()
+                        .HasForeignKey("Psp.Domain.Payments.PaymentAttempt", "TransactionId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired()
+                        .HasConstraintName("fk_payment_attempt_transaction_transaction_id");
+                });
+
             modelBuilder.Entity("Psp.Domain.Transactions.Transaction", b =>
                 {
                     b.HasOne("Psp.Domain.Merchants.Merchant", null)
@@ -335,6 +463,26 @@ namespace Psp.Infrastructure.Migrations
                         .OnDelete(DeleteBehavior.Restrict)
                         .IsRequired()
                         .HasConstraintName("fk_transaction_merchant_merchant_id");
+                });
+
+            modelBuilder.Entity("Psp.PaymentMethods.Card.CardMerchantConfig", b =>
+                {
+                    b.HasOne("Psp.Domain.Merchants.Merchant", null)
+                        .WithOne()
+                        .HasForeignKey("Psp.PaymentMethods.Card.CardMerchantConfig", "MerchantId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired()
+                        .HasConstraintName("fk_card_merchant_config_merchant_merchant_id");
+                });
+
+            modelBuilder.Entity("Psp.PaymentMethods.Card.CardPayment", b =>
+                {
+                    b.HasOne("Psp.Domain.Payments.PaymentAttempt", null)
+                        .WithOne()
+                        .HasForeignKey("Psp.PaymentMethods.Card.CardPayment", "PaymentAttemptId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired()
+                        .HasConstraintName("fk_card_payment_payment_attempt_payment_attempt_id");
                 });
 #pragma warning restore 612, 618
         }

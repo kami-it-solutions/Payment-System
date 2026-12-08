@@ -4,6 +4,7 @@ using Psp.Application.Merchants;
 using Psp.Domain.Merchants;
 using Psp.Domain.PaymentMethods;
 using Psp.Infrastructure;
+using Psp.PaymentMethods.Card;
 
 namespace Psp.Migrator.Seeding;
 
@@ -27,6 +28,16 @@ internal sealed class DevelopmentSeeder(
         if (!await dbContext.Set<ApiKey>().AnyAsync(k => k.KeyId == keyId, cancellationToken))
         {
             AddParkingApiKey(keyId, now);
+        }
+
+        if (!await dbContext.Set<CardMerchantConfig>().AnyAsync(c => c.MerchantId == SeedData.MerchantId, cancellationToken))
+        {
+            dbContext.Add(new CardMerchantConfig
+            {
+                MerchantId = SeedData.MerchantId,
+                BankMerchantId = SeedData.BankMerchantId,
+                UpdatedAt = now,
+            });
         }
 
         await dbContext.SaveChangesAsync(cancellationToken);

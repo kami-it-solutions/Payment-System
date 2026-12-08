@@ -13,4 +13,5 @@ internal static class SeedData
     public const string MerchantDisplayName = "NS Parking System";
     public const string ParkingReturnPath = "/payment/return";
     public static readonly Guid ParkingApiKeyId = new("a7e40c3b-5d92-4f18-b6a3-2c8e91d4f075");
+    public const string BankMerchantId = "384000000000001";
 }

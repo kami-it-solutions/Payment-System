@@ -34,3 +34,11 @@ POST {{baseUrl}}/api/merchant/transactions
 Content-Type: application/json
 
 {}
+
+### Start the card payment of the first transaction: 200 with the Bank's payment URL, the same URL when repeated
+POST {{baseUrl}}/api/checkout/transactions/{{initiate.response.body.$.transactionId}}/payments
+Content-Type: application/json
+
+{
+  "method": "card"
+}

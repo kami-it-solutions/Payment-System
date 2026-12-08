@@ -1,4 +1,5 @@
 using System.Security.Cryptography;
+using System.Text;
 using Bank.Api.Authentication;
 
 namespace Bank.UnitTests.Api;
@@ -36,6 +37,27 @@ public sealed class PspSignatureTests
             + "\"content-digest\": sha-256=:abc=:\n"
             + "\"@signature-params\": (\"@method\" \"@path\" \"@query\" \"content-digest\");created=1765000000;keyid=\"psp-key-1\";alg=\"hmac-sha256\"",
             signatureBase);
+    }
+
+    // The same vector is produced by the PSP signer in Psp.UnitTests BankRequestSignatureTests.
+    [Fact]
+    public void VerifierAcceptsThePspGoldenVector()
+    {
+        const string body =
+            """{"merchantId":"384000000000001","amount":"60.00","currency":"RSD","stan":"000042","pspTimestamp":"2026-12-08T10:15:30.123456+00:00","merchantDisplayName":"NS Parking System"}""";
+        const string contentDigest = "sha-256=:fHlLjay9KLtht0AiJMNOCgKG1+LTfPmcDyz/sCYMVKA=:";
+        const string signatureInput =
+            "sig1=(\"@method\" \"@path\" \"@query\" \"content-digest\");created=1796725000;keyid=\"psp-key-1\";alg=\"hmac-sha256\"";
+        const string signatureHeader = "sig1=:rx8DrS3J7M7dWIThXRNtMnKCCtIN5HoTyeFGmbEUqG8=:";
+        var secret = "golden-vector-secret-0123456789-abcdefghijklmnopqrstuvwxyz-ABCDEFGH"u8;
+
+        Assert.Equal(contentDigest, PspSignature.ContentDigest(SHA256.HashData(Encoding.UTF8.GetBytes(body))));
+        Assert.True(PspSignature.TryParseInput(signatureInput, out var created, out var keyId));
+        Assert.True(PspSignature.TryParseSignature(signatureHeader, out var signature));
+
+        var signatureBase = PspSignature.SignatureBase(
+            "POST", "/api/psp/payment-requests", "?", contentDigest, PspSignature.SignatureParams(created, keyId));
+        Assert.True(CryptographicOperations.FixedTimeEquals(PspSignature.Sign(secret, signatureBase), signature));
     }
 
     [Fact]

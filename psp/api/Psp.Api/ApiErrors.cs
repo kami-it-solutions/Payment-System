@@ -7,6 +7,12 @@ internal static class ApiErrors
     public const string IdempotencyConflict = "IDEMPOTENCY_CONFLICT";
     public const string TimestampOutOfWindow = "TIMESTAMP_OUT_OF_WINDOW";
     public const string TransactionNotFound = "TRANSACTION_NOT_FOUND";
+    public const string TransactionExpired = "TRANSACTION_EXPIRED";
+    public const string TransactionAlreadyUsed = "TRANSACTION_ALREADY_USED";
+    public const string PaymentAlreadyStarted = "PAYMENT_ALREADY_STARTED";
+    public const string PaymentMethodNotAvailable = "PAYMENT_METHOD_NOT_AVAILABLE";
+    public const string ProviderUnavailable = "PROVIDER_UNAVAILABLE";
+    public const string ProviderError = "PROVIDER_ERROR";
 
     public const string Required = "REQUIRED";
     public const string TooLong = "TOO_LONG";

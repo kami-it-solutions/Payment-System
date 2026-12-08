@@ -4,10 +4,36 @@
     "merchant": "Prodavac",
     "amount": "Iznos",
     "chooseMethod": "Izaberi način plaćanja",
+    "loading": "Učitavanje...",
     "redirecting": "Preusmeravanje na banku...",
+    "retry": "Pokušaj ponovo",
     "methods": {
-      "card": { "name": "Kartica", "description": "Visa, Mastercard, DinaCard" },
-      "ipsQr": { "name": "IPS QR", "description": "Skeniraj i plati" }
+      "card": {
+        "name": "Kartica",
+        "description": "Visa, Mastercard, DinaCard",
+        "unavailable": "Banka trenutno nije dostupna. Pokušaj ponovo za nekoliko trenutaka."
+      },
+      "ips_qr": {
+        "name": "IPS QR",
+        "description": "Skeniraj i plati",
+        "unavailable": "Banka trenutno nije dostupna. Pokušaj ponovo za nekoliko trenutaka."
+      }
+    },
+    "failed": {
+      "title": "Nešto nije u redu",
+      "description": "Plaćanje trenutno ne može da se pokrene. Pokušaj ponovo za nekoliko trenutaka."
+    },
+    "notFound": {
+      "title": "Plaćanje nije pronađeno",
+      "description": "Proveri link ili se vrati u prodavnicu i pokreni plaćanje ponovo."
+    },
+    "expired": {
+      "title": "Plaćanje je isteklo",
+      "description": "Vreme za izbor načina plaćanja je isteklo. Vrati se u {{merchant}} i pokreni plaćanje ponovo."
+    },
+    "used": {
+      "title": "Plaćanje je već započeto",
+      "description": "Za ovu kupovinu je već izabran način plaćanja. Ishod ćeš videti u {{merchant}}."
     }
   }
 }

@@ -31,11 +31,13 @@ sequenceDiagram
     CW->>PSP: GET checkout details
     PSP-->>CW: Merchant name, amount, state Open,<br>subscribed payment methods (read-only)
     V->>CW: Choose "Kartica"
-    CW->>PSP: POST start card payment
+    CW->>PSP: POST start payment, method card
+    PSP->>PSP: Save payment attempt (Started), card plug-in saves<br>the next STAN and PSP_TIMESTAMP, transaction stays Initiated
     PSP->>BA: Card plug-in: POST payment request (HMAC-SHA256)<br>MERCHANT_ID, AMOUNT, CURRENCY, STAN, PSP_TIMESTAMP,<br>merchant display name
     BA->>BA: Verify signature and its time, check that MERCHANT_ID belongs to the PSP
     BA->>BA: Save payment request (Open, expires in 10 min),<br>or return the one with the same MERCHANT_ID, STAN, PSP_TIMESTAMP
     BA-->>PSP: PAYMENT_ID, PAYMENT_URL
+    PSP->>PSP: Save PAYMENT_ID, attempt Redirected,<br>transaction Processing in one database transaction
     PSP-->>CW: PAYMENT_URL
     CW->>BP: Same-tab redirect to PAYMENT_URL
     BP->>BA: GET payment request (Bearer service key)

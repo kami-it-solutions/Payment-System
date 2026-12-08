@@ -7,44 +7,90 @@ import {
   QrCodeIcon,
   type LucideIcon,
 } from 'lucide-react';
-import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 
-import { sampleCheckout, type PaymentMethod } from '@/features/checkout/sampleData';
-import { useFormatters } from '@/i18n/useFormatters';
+import {
+  ExpiredNotice,
+  LoadFailedNotice,
+  NotFoundNotice,
+  UsedNotice,
+} from '@/components/checkout/CheckoutNotices';
+import { PaymentSummary } from '@/components/checkout/PaymentSummary';
+import { RetryButton } from '@/components/checkout/RetryButton';
+import {
+  ApiError,
+  isPaymentMethodCode,
+  type PaymentMethodCode,
+} from '@/features/checkout/checkoutApi';
+import { useCheckout, useStartPayment } from '@/features/checkout/useCheckout';
 
-const methodIcons: Record<PaymentMethod, LucideIcon> = {
+const methodIcons: Record<PaymentMethodCode, LucideIcon> = {
   card: CreditCardIcon,
-  ipsQr: QrCodeIcon,
+  ips_qr: QrCodeIcon,
 };
 
 const CheckoutPage = () => {
+  const { transactionId } = Route.useParams();
   const { t } = useTranslation();
-  const { formatMoney } = useFormatters();
-  const [chosenMethod, setChosenMethod] = useState<PaymentMethod | null>(null);
-  const { merchantName, amount, currency, methods } = sampleCheckout;
+  const checkout = useCheckout(transactionId);
+  const payment = useStartPayment(transactionId);
+
+  if (checkout.isPending) {
+    return (
+      <p role="status" className="px-4 py-10 text-center text-muted-foreground">
+        {t('checkout.loading')}
+      </p>
+    );
+  }
+
+  if (checkout.isError) {
+    return checkout.error instanceof ApiError && checkout.error.status === 404 ? (
+      <NotFoundNotice />
+    ) : (
+      <LoadFailedNotice onRetry={() => void checkout.refetch()} />
+    );
+  }
+
+  const { merchantDisplayName, amount, currency, state, paymentMethods } = checkout.data;
+
+  if (state === 'Expired') {
+    return <ExpiredNotice merchantName={merchantDisplayName} />;
+  }
+
+  if (state === 'Used') {
+    return <UsedNotice merchantName={merchantDisplayName} />;
+  }
+
+  const chosenMethod = payment.isIdle ? null : payment.variables;
+  const isRedirecting = payment.isPending || payment.isSuccess;
+  const errorMessage =
+    payment.isError && chosenMethod
+      ? payment.error instanceof ApiError && payment.error.code === 'PROVIDER_UNAVAILABLE'
+        ? t(`checkout.methods.${chosenMethod}.unavailable`)
+        : t('checkout.failed.description')
+      : null;
 
   return (
     <div className="mx-auto max-w-md px-4 py-6 md:py-10">
-      <dl className="grid grid-cols-[auto_1fr] items-baseline gap-x-4 gap-y-2 rounded-lg bg-muted p-4">
-        <dt className="text-sm text-muted-foreground">{t('checkout.merchant')}</dt>
-        <dd className="text-right font-medium">{merchantName}</dd>
-        <dt className="text-sm text-muted-foreground">{t('checkout.amount')}</dt>
-        <dd className="text-right text-2xl font-semibold">{formatMoney(amount, currency)}</dd>
-      </dl>
+      <PaymentSummary merchantName={merchantDisplayName} amount={amount} currency={currency} />
+      {errorMessage && (
+        <p role="alert" className="mt-6 rounded-lg bg-danger-soft p-4 text-sm text-danger-text">
+          {errorMessage}
+        </p>
+      )}
       <h1 className="mt-8 text-lg font-semibold">{t('checkout.chooseMethod')}</h1>
       <ul className="mt-3 space-y-3">
-        {methods.map((method) => {
+        {paymentMethods.filter(isPaymentMethodCode).map((method) => {
           const Icon = methodIcons[method];
-          const isChosen = chosenMethod === method;
+          const isChosen = isRedirecting && chosenMethod === method;
 
           return (
             <li key={method}>
               <button
                 type="button"
-                disabled={chosenMethod !== null}
+                disabled={isRedirecting}
                 onClick={() => {
-                  setChosenMethod(method);
+                  payment.mutate(method);
                 }}
                 className={cn(
                   'flex w-full items-center gap-4 rounded-lg border border-border bg-card p-4 text-left transition-colors enabled:hover:border-primary enabled:hover:bg-primary-soft disabled:cursor-not-allowed',
@@ -72,8 +118,17 @@ const CheckoutPage = () => {
         })}
       </ul>
       <p aria-live="polite" className="mt-4 text-center text-sm text-muted-foreground">
-        {chosenMethod && t('checkout.redirecting')}
+        {isRedirecting && t('checkout.redirecting')}
       </p>
+      {errorMessage && chosenMethod && (
+        <div className="mt-4">
+          <RetryButton
+            onRetry={() => {
+              payment.mutate(chosenMethod);
+            }}
+          />
+        </div>
+      )}
     </div>
   );
 };

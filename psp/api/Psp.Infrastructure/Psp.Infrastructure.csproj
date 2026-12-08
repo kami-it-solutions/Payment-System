@@ -5,6 +5,7 @@
   </ItemGroup>
   <ItemGroup>
     <ProjectReference Include="../Psp.Application/Psp.Application.csproj" />
+    <ProjectReference Include="../Psp.PaymentMethods.Card/Psp.PaymentMethods.Card.csproj" />
   </ItemGroup>
   <ItemGroup>
     <InternalsVisibleTo Include="Psp.UnitTests" />

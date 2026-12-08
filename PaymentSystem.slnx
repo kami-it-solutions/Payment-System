@@ -15,6 +15,7 @@
     <Project Path="psp/api/Psp.Domain/Psp.Domain.csproj" />
     <Project Path="psp/api/Psp.Infrastructure/Psp.Infrastructure.csproj" />
     <Project Path="psp/api/Psp.Migrator/Psp.Migrator.csproj" />
+    <Project Path="psp/api/Psp.PaymentMethods.Card/Psp.PaymentMethods.Card.csproj" />
   </Folder>
   <Folder Name="/psp/api/tests/">
     <Project Path="psp/api/tests/Psp.IntegrationTests/Psp.IntegrationTests.csproj" />

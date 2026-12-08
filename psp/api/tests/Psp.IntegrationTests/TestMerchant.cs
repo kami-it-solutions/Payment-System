@@ -2,17 +2,19 @@ using Psp.Application.Transactions.InitiateTransaction;
 using Psp.Domain.Common;
 using Psp.Domain.Merchants;
 using Psp.Domain.PaymentMethods;
+using Psp.PaymentMethods.Card;
 
 namespace Psp.IntegrationTests;
 
 internal sealed class TestMerchant(PostgresFixture database)
 {
     public const string DisplayName = "NS Parking System";
+    public const string BankMerchantId = "384000000000001";
     private const string ReturnUrl = "https://merchant.test/payment/return";
 
     public Guid MerchantId { get; } = Guid.NewGuid();
 
-    public static async Task<TestMerchant> SeedAsync(PostgresFixture database)
+    public static async Task<TestMerchant> SeedAsync(PostgresFixture database, bool withCardConfig = true)
     {
         var merchant = new TestMerchant(database);
         var now = DateTimeOffset.UtcNow;
@@ -32,6 +34,11 @@ internal sealed class TestMerchant(PostgresFixture database)
         });
         db.Add(MerchantPaymentMethod.Subscribe(merchant.MerchantId, database.CardMethodId, now));
         db.Add(MerchantPaymentMethod.Subscribe(merchant.MerchantId, database.DisabledMethodId, now));
+        if (withCardConfig)
+        {
+            db.Add(new CardMerchantConfig { MerchantId = merchant.MerchantId, BankMerchantId = BankMerchantId, UpdatedAt = now });
+        }
+
         await db.SaveChangesAsync(TestContext.Current.CancellationToken);
 
         return merchant;
