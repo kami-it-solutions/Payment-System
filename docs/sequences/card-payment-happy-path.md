@@ -23,13 +23,13 @@ sequenceDiagram
     PA->>PA: No active session and no pending order for this plate in the zone<br>(otherwise 409 ACTIVE_SESSION_EXISTS or the pending order's checkout URL)
     PA->>PA: Save order (Pending) with locked amount and currency,<br>generate MERCHANT_ORDER_ID
     PA->>PSP: POST init transaction (Bearer API key)<br>AMOUNT, CURRENCY, MERCHANT_ORDER_ID, MERCHANT_TIMESTAMP
-    PSP->>PSP: Check key, timestamp window, amount format,<br>MERCHANT_ORDER_ID uniqueness
-    PSP->>PSP: Save transaction (Initiated)
+    PSP->>PSP: Check key and amount format
+    PSP->>PSP: Return the transaction with the same MERCHANT_ORDER_ID,<br>or check the timestamp window and save a new one<br>(Initiated, expires in 15 min)
     PSP-->>PA: 201 transaction id, checkout URL
     PA-->>PW: 201 order id, checkout URL
     PW->>CW: Same-tab redirect to checkout
     CW->>PSP: GET checkout details
-    PSP-->>CW: Amount, merchant name, payment methods
+    PSP-->>CW: Merchant name, amount, state Open,<br>subscribed payment methods (read-only)
     V->>CW: Choose "Kartica"
     CW->>PSP: POST start card payment
     PSP->>BA: Card plug-in: POST payment request (HMAC-SHA256)<br>MERCHANT_ID, AMOUNT, CURRENCY, STAN, PSP_TIMESTAMP,<br>merchant display name

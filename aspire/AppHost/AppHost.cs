@@ -28,6 +28,8 @@ var pspApiKeyHashKey = AddKey("psp-api-key-hash-key");
 var parkingPspKeyId = "parking-key-1";
 var parkingPspKeySecret = AddKey("parking-psp-api-key");
 
+var pspCheckoutUrl = "https://localhost:7210";
+
 var postgres = builder.AddPostgres("postgres")
     .WithImageTag("18")
     .WithDataVolume()
@@ -68,6 +70,7 @@ var pspMigrator = builder.AddDotnetProject("psp-migrator", "../../psp/api/Psp.Mi
 var pspApi = builder.AddDotnetProject("psp-api", "../../psp/api/Psp.Api/Psp.Api.csproj")
     .WithReference(builder.AddConnectionString("pspdb-app", PostgresLogin("pspdb", "psp_app", pspAppPassword)), "pspdb")
     .WithEnvironment("ApiKeys__HashKey", pspApiKeyHashKey)
+    .WithEnvironment("Checkout__BaseUrl", pspCheckoutUrl)
     .WaitFor(pspDb)
     .WaitForCompletion(pspMigrator);
 

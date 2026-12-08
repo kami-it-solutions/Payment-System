@@ -8,4 +8,7 @@
     <ProjectReference Include="../Psp.Application/Psp.Application.csproj" />
     <ProjectReference Include="../Psp.Infrastructure/Psp.Infrastructure.csproj" />
   </ItemGroup>
+  <ItemGroup>
+    <InternalsVisibleTo Include="Psp.UnitTests" />
+  </ItemGroup>
 </Project>

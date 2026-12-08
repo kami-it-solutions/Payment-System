@@ -1,0 +1,36 @@
+@baseUrl = https://localhost:7200
+@apiKey = psp_parking-key-1_{{$dotenv PARKING_PSP_API_KEY}}
+
+### Initiate a transaction with a new order id
+# @name initiate
+POST {{baseUrl}}/api/merchant/transactions
+Authorization: Bearer {{apiKey}}
+Content-Type: application/json
+
+{
+  "merchantOrderId": "{{$guid}}",
+  "merchantTimestamp": "{{$datetime iso8601}}",
+  "amount": "60.00",
+  "currency": "RSD"
+}
+
+### Read the checkout details of that transaction
+GET {{baseUrl}}/api/checkout/transactions/{{initiate.response.body.$.transactionId}}
+
+### Repeat a fixed order id: 201 the first time, 200 after, 409 with another amount
+POST {{baseUrl}}/api/merchant/transactions
+Authorization: Bearer {{apiKey}}
+Content-Type: application/json
+
+{
+  "merchantOrderId": "manual-order-1",
+  "merchantTimestamp": "{{$datetime iso8601}}",
+  "amount": "60.00",
+  "currency": "RSD"
+}
+
+### Without a key: 401
+POST {{baseUrl}}/api/merchant/transactions
+Content-Type: application/json
+
+{}

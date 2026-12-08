@@ -1,3 +1,7 @@
+using Psp.Api.Authentication;
+using Psp.Api.Checkout;
+using Psp.Api.Transactions;
+using Psp.Application;
 using Psp.Infrastructure;
 using Scalar.AspNetCore;
 
@@ -5,7 +9,14 @@ var builder = WebApplication.CreateBuilder(args);
 
 builder.AddServiceDefaults();
 builder.AddInfrastructure();
+builder.Services.AddApplication();
+builder.Services.AddProblemDetails();
 builder.Services.AddOpenApi();
+builder.Services.AddMerchantAuthentication();
+builder.Services.AddOptions<CheckoutOptions>()
+    .BindConfiguration(CheckoutOptions.SectionName)
+    .Validate(o => o.BaseUrl is { IsAbsoluteUri: true }, "Checkout:BaseUrl is missing or not absolute.")
+    .ValidateOnStart();
 
 var app = builder.Build();
 
@@ -15,6 +26,14 @@ if (app.Environment.IsDevelopment())
     app.MapScalarApiReference();
 }
 
+app.UseAuthentication();
+app.UseAuthorization();
+
 app.MapDefaultEndpoints();
+app.MapGroup("/api/merchant")
+    .RequireAuthorization(MerchantAuthentication.PolicyName)
+    .MapTransactionEndpoints();
+app.MapGroup("/api/checkout")
+    .MapCheckoutEndpoints();
 
 app.Run();
