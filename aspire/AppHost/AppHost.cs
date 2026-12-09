@@ -62,11 +62,23 @@ var parkingApi = builder.AddDotnetProject("parking-api", "../../clients/parking/
     .WaitFor(parkingDb)
     .WaitForCompletion(parkingMigrator);
 
+var parkingWeb = builder.AddViteApp("parking-web", "../../clients/parking/web")
+    .WithPnpm()
+    .WithEndpoint("http", endpoint =>
+    {
+        endpoint.UriScheme = "https";
+        endpoint.Port = 7110;
+        endpoint.TargetPort = 7110;
+        endpoint.IsProxied = false;
+    })
+    .WithReference(parkingApi)
+    .WaitFor(parkingApi);
+
 var pspMigrator = builder.AddDotnetProject("psp-migrator", "../../psp/api/Psp.Migrator/Psp.Migrator.csproj")
     .WithReference(builder.AddConnectionString("pspdb-owner", PostgresLogin("pspdb", "psp_owner", pspOwnerPassword)), "pspdb")
     .WithEnvironment("ApiKeys__HashKey", pspApiKeyHashKey)
     .WithEnvironment("Seed__Enabled", "true")
-    .WithEnvironment("Seed__ParkingBaseUrl", parkingApi.GetEndpoint("https"))
+    .WithEnvironment("Seed__ParkingBaseUrl", parkingWeb.GetEndpoint("http"))
     .WithEnvironment("Seed__ParkingKeyId", parkingPspKeyId)
     .WithEnvironment("Seed__ParkingKeySecret", parkingPspKeySecret)
     .WaitFor(pspDb);
@@ -92,6 +104,10 @@ var pspCheckout = builder.AddViteApp("psp-checkout", "../../psp/web/apps/checkou
     .WaitFor(pspApi);
 
 pspApi.WithEnvironment("Checkout__BaseUrl", pspCheckout.GetEndpoint("http"));
+
+parkingApi
+    .WithReference(pspApi)
+    .WithEnvironment("Psp__ApiKey", ReferenceExpression.Create($"psp_{parkingPspKeyId}_{parkingPspKeySecret}"));
 
 var bankMigrator = builder.AddDotnetProject("bank-migrator", "../../providers/bank/api/Bank.Migrator/Bank.Migrator.csproj")
     .WithReference(builder.AddConnectionString("bankdb-owner", PostgresLogin("bankdb", "bank_owner", bankOwnerPassword)), "bankdb")

@@ -10,6 +10,10 @@
     <Project Path="clients/parking/api/Parking.Infrastructure/Parking.Infrastructure.csproj" />
     <Project Path="clients/parking/api/Parking.Migrator/Parking.Migrator.csproj" />
   </Folder>
+  <Folder Name="/clients/parking/api/tests/">
+    <Project Path="clients/parking/api/tests/Parking.IntegrationTests/Parking.IntegrationTests.csproj" />
+    <Project Path="clients/parking/api/tests/Parking.UnitTests/Parking.UnitTests.csproj" />
+  </Folder>
   <Folder Name="/psp/api/">
     <Project Path="psp/api/Psp.Api/Psp.Api.csproj" />
     <Project Path="psp/api/Psp.Application/Psp.Application.csproj" />

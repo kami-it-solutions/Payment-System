@@ -1,0 +1,26 @@
+@baseUrl = https://localhost:7100
+
+### List the zones
+# @name zones
+GET {{baseUrl}}/api/zones
+
+### Durations and prices of the first zone, calculated for now
+GET {{baseUrl}}/api/zones/{{zones.response.body.$[0].id}}/durations
+
+### Vehicles of the demo visitor
+# @name vehicles
+GET {{baseUrl}}/api/vehicles
+
+### Create an order for one hour: 201 with the checkout URL, 409 PRICE_CHANGED when the amount is not the current price
+POST {{baseUrl}}/api/orders
+Idempotency-Key: {{$guid}}
+Content-Type: application/json
+
+{
+  "zoneId": "{{zones.response.body.$[0].id}}",
+  "vehicleId": "{{vehicles.response.body.$[0].id}}",
+  "pricing": "Hourly",
+  "durationMinutes": 60,
+  "amount": "30.00",
+  "currency": "RSD"
+}

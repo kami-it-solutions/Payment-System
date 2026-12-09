@@ -17,10 +17,17 @@ internal sealed class DevelopmentSeeder(
     public async Task SeedAsync(CancellationToken cancellationToken)
     {
         var now = timeProvider.GetUtcNow();
+        var parkingBaseUrl = options.Value.ParkingBaseUrl
+            ?? throw new InvalidOperationException("Seed:ParkingBaseUrl is required for seeding.");
+        var returnUrl = new Uri(parkingBaseUrl, SeedData.ParkingReturnPath).ToString();
 
         if (!await dbContext.Set<Client>().AnyAsync(c => c.Id == SeedData.ClientId, cancellationToken))
         {
-            AddBaseData(now);
+            AddBaseData(returnUrl, now);
+        }
+        else
+        {
+            await UpdateReturnUrlsAsync(returnUrl, cancellationToken);
         }
 
         var keyId = options.Value.ParkingKeyId
@@ -43,12 +50,8 @@ internal sealed class DevelopmentSeeder(
         await dbContext.SaveChangesAsync(cancellationToken);
     }
 
-    private void AddBaseData(DateTimeOffset now)
+    private void AddBaseData(string returnUrl, DateTimeOffset now)
     {
-        var parkingBaseUrl = options.Value.ParkingBaseUrl
-            ?? throw new InvalidOperationException("Seed:ParkingBaseUrl is required for seeding.");
-        var returnUrl = new Uri(parkingBaseUrl, SeedData.ParkingReturnPath).ToString();
-
         dbContext.Add(new PaymentMethod
         {
             Id = SeedData.CardMethodId,
@@ -77,6 +80,18 @@ internal sealed class DevelopmentSeeder(
         });
         dbContext.Add(MerchantPaymentMethod.Subscribe(SeedData.MerchantId, SeedData.CardMethodId, now));
     }
+
+    // The Parking web address can change between AppHost versions, while the seed row stays in the volume.
+    private Task<int> UpdateReturnUrlsAsync(string returnUrl, CancellationToken cancellationToken) =>
+        dbContext.Set<Merchant>()
+            .Where(m => m.Id == SeedData.MerchantId
+                && (m.SuccessUrl != returnUrl || m.FailedUrl != returnUrl || m.ErrorUrl != returnUrl))
+            .ExecuteUpdateAsync(
+                setters => setters
+                    .SetProperty(m => m.SuccessUrl, returnUrl)
+                    .SetProperty(m => m.FailedUrl, returnUrl)
+                    .SetProperty(m => m.ErrorUrl, returnUrl),
+                cancellationToken);
 
     private void AddParkingApiKey(string keyId, DateTimeOffset now)
     {

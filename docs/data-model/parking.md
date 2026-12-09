@@ -175,6 +175,10 @@ erDiagram
   order for the same plate and zone is already pending, the visitor gets
   its checkout URL back, enforced by a unique partial index on
   `parking_order` (plate, zone_id) for pending new session orders.
+- A pending order blocks its plate and zone only until `expires_at`, 20
+  minutes after creation. A new order for the same plate and zone marks
+  an older one Expired. If that payment still succeeds, activation
+  rejects it and it is refunded.
 - A session has at most one pending extension, enforced by a unique
   partial index on `parking_order.session_id`. A second request gets the
   pending order's checkout URL back.

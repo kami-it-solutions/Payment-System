@@ -21,7 +21,7 @@ sequenceDiagram
     PW->>PA: POST create order<br>Idempotency-Key, shown amount and currency
     PA->>PA: Recalculate price and compare with the shown price
     PA->>PA: No active session and no pending order for this plate in the zone<br>(otherwise 409 ACTIVE_SESSION_EXISTS or the pending order's checkout URL)
-    PA->>PA: Save order (Pending) with locked amount and currency,<br>generate MERCHANT_ORDER_ID
+    PA->>PA: Save order (Pending, expires in 20 min) with locked amount<br>and currency, generate a random MERCHANT_ORDER_ID
     PA->>PSP: POST init transaction (Bearer API key)<br>AMOUNT, CURRENCY, MERCHANT_ORDER_ID, MERCHANT_TIMESTAMP
     PSP->>PSP: Check key and amount format
     PSP->>PSP: Return the transaction with the same MERCHANT_ORDER_ID,<br>or check the timestamp window and save a new one<br>(Initiated, expires in 15 min)

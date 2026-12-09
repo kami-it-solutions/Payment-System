@@ -1,51 +1,183 @@
 import { createFileRoute } from '@tanstack/react-router';
-import { useId, useState, type ChangeEvent, type SubmitEvent } from 'react';
+import { useId, useState, type SubmitEvent } from 'react';
 import { useTranslation } from 'react-i18next';
 
 import { DurationStepper } from '@/components/sessions/DurationStepper';
+import { LoadFailed } from '@/components/sessions/LoadFailed';
 import { Button } from '@/components/ui/button';
 import { NativeSelect } from '@/components/ui/native-select';
 import {
-  currency,
-  defaultZoneId,
-  sampleVehicles,
-  sampleZones,
-  type Zone,
-} from '@/features/sessions/sampleData';
+  useCreateOrder,
+  useVehicles,
+  useZoneDurations,
+  useZones,
+} from '@/features/sessions/useNewSession';
+import { hasErrorCode } from '@/lib/api';
 import { useFormatters } from '@/i18n/useFormatters';
+
+const refreshingErrors = ['PRICE_CHANGED', 'DURATION_NOT_ALLOWED', 'OUTSIDE_PAID_HOURS'];
 
 const NewSessionPage = () => {
   const { t } = useTranslation();
-  const { formatDuration, formatMoney } = useFormatters();
+  const { formatDuration, formatMoney, formatTime, formatWeekdayTime } = useFormatters();
   const id = useId();
-  const [zoneId, setZoneId] = useState<string>(defaultZoneId);
-  const [vehicleId, setVehicleId] = useState(sampleVehicles[0].id);
-  const [durationIndex, setDurationIndex] = useState(0);
+  const zones = useZones();
+  const vehicles = useVehicles();
+  const [chosenZoneId, setChosenZoneId] = useState<string>();
+  const [chosenVehicleId, setChosenVehicleId] = useState<string>();
+  const [chosenMinutes, setChosenMinutes] = useState<number>();
+  const [idempotencyKey, setIdempotencyKey] = useState(() => crypto.randomUUID());
+  const zoneId = chosenZoneId ?? zones.data?.[0]?.id;
+  const vehicleId = chosenVehicleId ?? vehicles.data?.[0]?.id;
+  const durations = useZoneDurations(zoneId);
+  const order = useCreateOrder();
 
-  const zone: Zone = sampleZones.find((item) => item.id === zoneId) ?? sampleZones[0];
-  const vehicle = sampleVehicles.find((item) => item.id === vehicleId) ?? sampleVehicles[0];
-  const selected = zone.durations[durationIndex];
-  const shortest = zone.durations[0];
-  const longest = zone.durations[zone.durations.length - 1];
-  const duration = formatDuration(selected.minutes);
-  const price = formatMoney(selected.price, currency);
+  if (zones.isPending || vehicles.isPending) {
+    return (
+      <p role="status" className="py-10 text-center text-muted-foreground">
+        {t('common.loading')}
+      </p>
+    );
+  }
 
-  const durationHint =
-    shortest === longest
-      ? t('newSession.durationFixed', { duration })
-      : t('newSession.durationRange', {
-          min: formatDuration(shortest.minutes),
-          max: formatDuration(longest.minutes),
-          step: formatDuration(zone.stepMinutes),
-        });
+  if (zones.isError || vehicles.isError) {
+    return (
+      <LoadFailed
+        onRetry={() => {
+          void zones.refetch();
+          void vehicles.refetch();
+        }}
+      />
+    );
+  }
 
-  const handleZoneChange = (event: ChangeEvent<HTMLSelectElement>) => {
-    setZoneId(event.target.value);
-    setDurationIndex(0);
+  const zone = zones.data.find((item) => item.id === zoneId);
+  const vehicle = vehicles.data.find((item) => item.id === vehicleId);
+  const options = durations.data?.durations ?? [];
+  const chosenIndex = options.findIndex((option) => option.minutes === chosenMinutes);
+  const durationIndex = Math.max(chosenIndex, 0);
+  const selected = options.at(durationIndex);
+  const currency = durations.data?.currency ?? zone?.currency ?? '';
+  const duration = selected ? formatDuration(selected.minutes) : '';
+  const price = selected ? formatMoney(selected.price, currency) : '';
+  const isRedirecting = order.isPending || order.isSuccess;
+
+  const chooseAgain = () => {
+    setIdempotencyKey(crypto.randomUUID());
+    order.reset();
+  };
+
+  const changeDuration = (index: number) => {
+    setChosenMinutes(options[index]?.minutes);
+    chooseAgain();
   };
 
   const handleSubmit = (event: SubmitEvent<HTMLFormElement>) => {
     event.preventDefault();
+    if (!selected || !zoneId || !vehicleId) {
+      return;
+    }
+
+    order.mutate(
+      {
+        request: {
+          zoneId,
+          vehicleId,
+          pricing: 'Hourly',
+          durationMinutes: selected.minutes,
+          amount: selected.price,
+          currency,
+        },
+        idempotencyKey,
+      },
+      {
+        onError: (error) => {
+          if (refreshingErrors.some((code) => hasErrorCode(error, code))) {
+            setIdempotencyKey(crypto.randomUUID());
+            void durations.refetch();
+          } else if (hasErrorCode(error, 'PAYMENT_PROVIDER_ERROR')) {
+            setIdempotencyKey(crypto.randomUUID());
+          }
+        },
+      },
+    );
+  };
+
+  const getErrorMessage = () => {
+    if (!order.isError) {
+      return null;
+    }
+    if (hasErrorCode(order.error, 'PRICE_CHANGED')) {
+      return t('newSession.errors.priceChanged');
+    }
+    if (refreshingErrors.some((code) => hasErrorCode(order.error, code))) {
+      return t('newSession.errors.durationUnavailable');
+    }
+    if (hasErrorCode(order.error, 'PAYMENT_PROVIDER_UNAVAILABLE')) {
+      return t('newSession.errors.paymentUnavailable');
+    }
+    return t('newSession.errors.failed');
+  };
+
+  const getDurationHint = () => {
+    if (options.length === 1) {
+      return t('newSession.durationFixed', { duration });
+    }
+    if (options.length > 1 && durations.data) {
+      return t('newSession.durationRange', {
+        min: formatDuration(options[0].minutes),
+        max: formatDuration(options[options.length - 1].minutes),
+        step: formatDuration(durations.data.stepMinutes),
+      });
+    }
+    return '';
+  };
+
+  const errorMessage = getErrorMessage();
+  const durationHint = getDurationHint();
+
+  const renderDurations = () => {
+    if (durations.isPending) {
+      return <p className="text-sm text-muted-foreground">{t('common.loading')}</p>;
+    }
+
+    if (durations.isError) {
+      return <LoadFailed onRetry={() => void durations.refetch()} />;
+    }
+
+    if (!selected) {
+      return (
+        <p className="rounded-lg bg-highlight-soft p-4 text-sm text-highlight-text">
+          {durations.data.freeUntil
+            ? t('newSession.freeUntil', { time: formatWeekdayTime(durations.data.freeUntil) })
+            : t('newSession.free')}
+        </p>
+      );
+    }
+
+    return (
+      <>
+        <DurationStepper
+          value={duration}
+          canDecrease={durationIndex > 0}
+          canIncrease={durationIndex < options.length - 1}
+          onDecrease={() => {
+            changeDuration(durationIndex - 1);
+          }}
+          onIncrease={() => {
+            changeDuration(durationIndex + 1);
+          }}
+        />
+        <p id={`${id}-duration-hint`} className="text-sm text-muted-foreground">
+          {durationHint}
+        </p>
+        {selected.endsAtPaidHoursEnd && (
+          <p className="text-sm font-medium text-highlight-text">
+            {t('newSession.endsAtPaidHoursEnd', { time: formatTime(selected.endsAt) })}
+          </p>
+        )}
+      </>
+    );
   };
 
   return (
@@ -58,8 +190,16 @@ const NewSessionPage = () => {
           <label htmlFor={`${id}-zone`} className="text-sm font-medium">
             {t('newSession.zone')}
           </label>
-          <NativeSelect id={`${id}-zone`} value={zoneId} onChange={handleZoneChange}>
-            {sampleZones.map((item) => (
+          <NativeSelect
+            id={`${id}-zone`}
+            value={zoneId}
+            onChange={(event) => {
+              setChosenZoneId(event.target.value);
+              setChosenMinutes(undefined);
+              chooseAgain();
+            }}
+          >
+            {zones.data.map((item) => (
               <option key={item.id} value={item.id}>
                 {item.name}
               </option>
@@ -74,10 +214,11 @@ const NewSessionPage = () => {
             id={`${id}-vehicle`}
             value={vehicleId}
             onChange={(event) => {
-              setVehicleId(event.target.value);
+              setChosenVehicleId(event.target.value);
+              chooseAgain();
             }}
           >
-            {sampleVehicles.map((item) => (
+            {vehicles.data.map((item) => (
               <option key={item.id} value={item.id}>
                 {item.plate}
               </option>
@@ -86,20 +227,7 @@ const NewSessionPage = () => {
         </div>
         <fieldset className="space-y-2" aria-describedby={`${id}-duration-hint`}>
           <legend className="mb-2 text-sm font-medium">{t('newSession.duration')}</legend>
-          <DurationStepper
-            value={duration}
-            canDecrease={durationIndex > 0}
-            canIncrease={durationIndex < zone.durations.length - 1}
-            onDecrease={() => {
-              setDurationIndex((index) => index - 1);
-            }}
-            onIncrease={() => {
-              setDurationIndex((index) => index + 1);
-            }}
-          />
-          <p id={`${id}-duration-hint`} className="text-sm text-muted-foreground">
-            {durationHint}
-          </p>
+          {renderDurations()}
         </fieldset>
       </div>
       <section
@@ -111,21 +239,33 @@ const NewSessionPage = () => {
         </h2>
         <dl className="hidden gap-x-4 gap-y-2 text-sm md:grid md:grid-cols-[auto_1fr]">
           <dt className="text-muted-foreground">{t('newSession.zone')}</dt>
-          <dd className="text-right font-medium">{zone.name}</dd>
+          <dd className="text-right font-medium">{zone?.name}</dd>
           <dt className="text-muted-foreground">{t('newSession.vehicle')}</dt>
-          <dd className="text-right font-medium">{vehicle.plate}</dd>
+          <dd className="text-right font-medium">{vehicle?.plate}</dd>
           <dt className="text-muted-foreground">{t('newSession.duration')}</dt>
           <dd className="text-right font-medium">{duration}</dd>
         </dl>
-        <div className="rounded-lg bg-highlight-soft p-4">
-          <div className="flex items-baseline justify-between">
-            <span className="text-sm text-highlight-text">{t('newSession.price')}</span>
-            <span className="text-2xl font-semibold text-highlight-text">{price}</span>
+        {selected && (
+          <div className="rounded-lg bg-highlight-soft p-4">
+            <div className="flex items-baseline justify-between">
+              <span className="text-sm text-highlight-text">{t('newSession.price')}</span>
+              <span className="text-2xl font-semibold text-highlight-text">{price}</span>
+            </div>
+            <p className="mt-2 text-sm text-muted-foreground">{t('newSession.priceNote')}</p>
           </div>
-          <p className="mt-2 text-sm text-muted-foreground">{t('newSession.priceNote')}</p>
-        </div>
-        <Button type="submit" size="lg" className="w-full">
-          {t('newSession.pay', { amount: price })}
+        )}
+        {errorMessage && (
+          <p role="alert" className="rounded-lg bg-danger-soft p-4 text-sm text-danger-text">
+            {errorMessage}
+          </p>
+        )}
+        <Button
+          type="submit"
+          size="lg"
+          className="w-full"
+          disabled={!selected || !vehicle || isRedirecting}
+        >
+          {isRedirecting ? t('newSession.redirecting') : t('newSession.pay', { amount: price })}
         </Button>
       </section>
     </form>

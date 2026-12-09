@@ -1,5 +1,6 @@
 using Microsoft.EntityFrameworkCore;
 using Parking.Application;
+using Parking.Domain.Orders;
 using Parking.Domain.Zones;
 
 namespace Parking.Infrastructure;
@@ -15,6 +16,9 @@ public sealed class ParkingDbContext(DbContextOptions<ParkingDbContext> options)
 
         configurationBuilder.Properties<ZoneKind>().HaveConversion<string>().HaveMaxLength(EnumMaxLength);
         configurationBuilder.Properties<ZoneStatus>().HaveConversion<string>().HaveMaxLength(EnumMaxLength);
+        configurationBuilder.Properties<OrderType>().HaveConversion<string>().HaveMaxLength(EnumMaxLength);
+        configurationBuilder.Properties<OrderPricing>().HaveConversion<string>().HaveMaxLength(EnumMaxLength);
+        configurationBuilder.Properties<OrderStatus>().HaveConversion<string>().HaveMaxLength(EnumMaxLength);
     }
 
     protected override void OnModelCreating(ModelBuilder modelBuilder) =>

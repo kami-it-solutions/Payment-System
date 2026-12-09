@@ -20,6 +20,13 @@ export const useFormatters = () => {
         minute: '2-digit',
         timeZone: 'Europe/Belgrade',
       }).format(new Date(isoDate)),
+    formatWeekdayTime: (isoDate: string) =>
+      new Intl.DateTimeFormat(locale, {
+        weekday: 'long',
+        hour: '2-digit',
+        minute: '2-digit',
+        timeZone: 'Europe/Belgrade',
+      }).format(new Date(isoDate)),
     formatDuration: (minutes: number) => {
       const hours = Math.floor(minutes / 60);
       const rest = minutes % 60;

@@ -1,3 +1,5 @@
+using Parking.Application.Users;
+using Parking.Domain.Vehicles;
 using Parking.Domain.Zones;
 
 namespace Parking.Migrator.Seeding;
@@ -117,6 +119,24 @@ internal static class SeedData
             DayTicketPrice = 300m,
             CreatedAt = now,
             Tariffs = { KarlovciEveryDay(60m) },
+        };
+    }
+
+    public static IEnumerable<Vehicle> CreateVehicles(DateTimeOffset now)
+    {
+        yield return new Vehicle
+        {
+            Id = new Guid("93c1e7a5-4f28-4b6d-8e03-d5a2f71c69b8"),
+            UserId = DemoUser.Id,
+            Plate = "NS 123-AB",
+            CreatedAt = now,
+        };
+        yield return new Vehicle
+        {
+            Id = new Guid("1f5d8b3e-a927-4c60-b4e1-6c0a39d2e785"),
+            UserId = DemoUser.Id,
+            Plate = "NS 456-CD",
+            CreatedAt = now.AddSeconds(1),
         };
     }
 

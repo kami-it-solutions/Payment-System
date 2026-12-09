@@ -1,5 +1,10 @@
 {
   "app": { "name": "NS Parking System" },
+  "common": {
+    "loading": "Učitavanje...",
+    "loadFailed": "Podaci nisu učitani.",
+    "retry": "Pokušaj ponovo"
+  },
   "nav": {
     "main": "Glavna navigacija",
     "menu": "Meni",
@@ -20,18 +25,35 @@
     "longer": "Duže",
     "durationRange": "Od {{min}} do {{max}}, po {{step}}",
     "durationFixed": "Trajanje je {{duration}}",
+    "endsAtPaidHoursEnd": "Važi do {{time}}, do kraja naplate.",
+    "free": "Parkiranje u ovoj zoni je besplatno.",
+    "freeUntil": "Parkiranje je trenutno besplatno do {{time}}.",
     "summary": "Pregled",
     "price": "Cena",
     "priceNote": "Obračunato po cenovniku zone. Sesija počinje kada plaćanje bude potvrđeno.",
-    "pay": "Plati {{amount}}"
+    "pay": "Plati {{amount}}",
+    "redirecting": "Preusmeravanje na plaćanje...",
+    "errors": {
+      "priceChanged": "Cena se promenila. Proveri novu cenu i plati ponovo.",
+      "durationUnavailable": "Izabrano trajanje više nije dostupno. Izaberi ponovo.",
+      "paymentUnavailable": "Plaćanje trenutno nije dostupno. Pokušaj ponovo za par trenutaka.",
+      "failed": "Plaćanje trenutno ne može da se pokrene. Pokušaj ponovo."
+    }
   },
   "paymentReturn": {
     "title": "Plaćanje",
-    "success": { "heading": "Plaćanje je uspelo", "body": "Parking je aktivan." },
-    "zone": "Zona",
-    "vehicle": "Vozilo",
-    "validUntil": "Važi do",
-    "paid": "Plaćeno",
-    "activeSessions": "Aktivne sesije"
+    "success": {
+      "heading": "Plaćanje je primljeno",
+      "body": "Aktiviramo parking, to traje nekoliko sekundi."
+    },
+    "failed": {
+      "heading": "Plaćanje nije uspelo",
+      "body": "Novac nije skinut.",
+      "retry": "Pokušaj ponovo"
+    },
+    "checking": {
+      "heading": "Proveravamo plaćanje",
+      "body": "Ishod ćeš videti u aktivnim sesijama."
+    }
   }
 }

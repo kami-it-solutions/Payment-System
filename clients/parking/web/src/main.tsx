@@ -1,3 +1,4 @@
+import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { createRouter, RouterProvider } from '@tanstack/react-router';
 import type { ParseKeys } from 'i18next';
 import { StrictMode } from 'react';
@@ -8,6 +9,7 @@ import './i18n/setupI18n';
 import { routeTree } from './routeTree.gen';
 import './styles/index.css';
 
+const queryClient = new QueryClient({ defaultOptions: { queries: { retry: false } } });
 const router = createRouter({ routeTree });
 
 declare module '@tanstack/react-router' {
@@ -28,6 +30,8 @@ if (!rootElement) {
 
 createRoot(rootElement).render(
   <StrictMode>
-    <RouterProvider router={router} />
+    <QueryClientProvider client={queryClient}>
+      <RouterProvider router={router} />
+    </QueryClientProvider>
   </StrictMode>,
 );
