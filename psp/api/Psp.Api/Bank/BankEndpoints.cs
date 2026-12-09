@@ -1,6 +1,5 @@
 using System.Diagnostics;
 using System.Text.RegularExpressions;
-using Microsoft.AspNetCore.WebUtilities;
 using Microsoft.Extensions.Options;
 using Psp.Api.Checkout;
 using Psp.Application.Payments.CompletePayment;
@@ -78,23 +77,8 @@ internal static partial class BankEndpoints
         HttpResponse response,
         CancellationToken cancellationToken)
     {
-        response.Headers.CacheControl = "no-store";
-        response.Headers["Referrer-Policy"] = "no-referrer";
-
         var merchantReturn = paymentId is { } id ? await handler.HandleAsync(id, cancellationToken) : null;
-        if (merchantReturn is null)
-        {
-            return TypedResults.Redirect(new Uri(checkout.Value.BaseUrl!, "/").ToString());
-        }
-
-        var url = QueryHelpers.AddQueryString(
-            merchantReturn.Url,
-            new Dictionary<string, string?>
-            {
-                ["merchantOrderId"] = merchantReturn.MerchantOrderId,
-                ["status"] = merchantReturn.Status.ToString(),
-            });
-        return TypedResults.Redirect(url);
+        return MerchantRedirect.To(merchantReturn, checkout.Value, response);
     }
 
     private static Dictionary<string, string[]> Validate(

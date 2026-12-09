@@ -8,6 +8,6 @@ public sealed record PaymentResultWebhookBody(
     string? ResultCode,
     string Amount,
     string Currency,
-    string GlobalTransactionId,
+    string? GlobalTransactionId,
     DateTimeOffset? PaidAt,
     DateTimeOffset OccurredAt);

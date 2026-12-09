@@ -53,7 +53,16 @@ sequenceDiagram
         PW->>PA: GET order status
         PA-->>PW: Expired
         PW-->>V: Payment expired, "Pokušaj ponovo" starts a new order
-        Note over V,PSP: The expired PSP checkout page works the same way,<br>without the Bank status query
+    else Visitor stays on the expired PSP checkout and goes back
+        V->>CW: Click "Nazad na NS Parking System"
+        CW->>PSP: Same-tab GET checkout return
+        PSP->>PSP: Initiated after 15 min, no attempt:<br>Expired and webhook outbox row
+        PSP->>PW: Same-tab redirect to FAILED_URL
+        OW->>PA: Signed webhook, status Expired
+        PA->>PA: Order Expired, no session
+        PW->>PA: GET order status
+        PA-->>PW: Expired
+        PW-->>V: Payment expired, "Pokušaj ponovo" starts a new order
     else Init never reached the PSP and the visitor left
         RW->>PSP: GET transaction status
         PSP-->>RW: 404 unknown MERCHANT_ORDER_ID

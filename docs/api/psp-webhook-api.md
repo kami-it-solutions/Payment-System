@@ -25,7 +25,7 @@ The PSP keeps the secret encrypted with AES-256-GCM in
 | `resultCode` | the provider's code, `AMOUNT_MISMATCH`, or null |
 | `amount` | decimal string with exactly the currency's decimal places, "60.00" |
 | `currency` | ISO 4217 code |
-| `globalTransactionId` | GLOBAL_TRANSACTION_ID from the Bank |
+| `globalTransactionId` | GLOBAL_TRANSACTION_ID from the Bank, null for Expired |
 | `paidAt` | ACQUIRER_TIMESTAMP for Succeeded, otherwise null |
 | `occurredAt` | when the PSP saved the final status |
 

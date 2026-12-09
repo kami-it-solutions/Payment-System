@@ -42,3 +42,6 @@ Content-Type: application/json
 {
   "method": "card"
 }
+
+### Back to the merchant from the checkout: FAILED_URL with status Expired after 15 minutes, ERROR_URL with Pending after 5 s while still open
+GET {{baseUrl}}/api/checkout/transactions/{{initiate.response.body.$.transactionId}}/return

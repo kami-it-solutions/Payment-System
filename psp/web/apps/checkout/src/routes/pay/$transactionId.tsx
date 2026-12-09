@@ -54,11 +54,11 @@ const CheckoutPage = () => {
   const { merchantDisplayName, amount, currency, state, paymentMethods } = checkout.data;
 
   if (state === 'Expired') {
-    return <ExpiredNotice merchantName={merchantDisplayName} />;
+    return <ExpiredNotice merchantName={merchantDisplayName} transactionId={transactionId} />;
   }
 
   if (state === 'Used') {
-    return <UsedNotice merchantName={merchantDisplayName} />;
+    return <UsedNotice merchantName={merchantDisplayName} transactionId={transactionId} />;
   }
 
   const chosenMethod = payment.isIdle ? null : payment.variables;

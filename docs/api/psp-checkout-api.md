@@ -67,3 +67,20 @@ and replaces the checkout in its history, as a server redirect would.
 | 503 | `PROVIDER_UNAVAILABLE`, the provider did not answer, even after the retry |
 
 Responses carry `Cache-Control: no-store`.
+
+## Return to the merchant
+`GET /api/checkout/transactions/{transactionId}/return`
+
+"Nazad na <merchant>" on an expired or used checkout is a link here.
+The checkout details carry no merchant URLs, the PSP picks one.
+
+- An Initiated transaction past `expiresAt` and without a payment
+  attempt becomes Expired here, once, with its webhook outbox row in the
+  same database transaction. A repeat changes nothing.
+- Then it answers like the [Bank return](psp-bank-api.md#return): a 302
+  to the merchant URL for the status, with `merchantOrderId` and
+  `status` in the query. An expired checkout goes to FAILED_URL with
+  `Expired`.
+- An unknown transaction goes to the checkout start page.
+- The answer sends `Cache-Control: no-store` and
+  `Referrer-Policy: no-referrer`.

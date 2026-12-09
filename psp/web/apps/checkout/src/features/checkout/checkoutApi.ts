@@ -45,15 +45,18 @@ const readJson = async <T>(response: Response): Promise<T> => {
   return (await response.json()) as T;
 };
 
-const transactionPath = (transactionId: string) =>
+const getTransactionPath = (transactionId: string) =>
   `/api/checkout/transactions/${encodeURIComponent(transactionId)}`;
 
+export const getMerchantReturnPath = (transactionId: string) =>
+  `${getTransactionPath(transactionId)}/return`;
+
 export const fetchCheckout = async (transactionId: string) =>
-  readJson<CheckoutDetails>(await fetch(transactionPath(transactionId)));
+  readJson<CheckoutDetails>(await fetch(getTransactionPath(transactionId)));
 
 export const startPayment = async (transactionId: string, method: PaymentMethodCode) =>
   readJson<StartPaymentResponse>(
-    await fetch(`${transactionPath(transactionId)}/payments`, {
+    await fetch(`${getTransactionPath(transactionId)}/payments`, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({ method }),

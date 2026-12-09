@@ -1,6 +1,9 @@
 using System.Diagnostics;
+using Microsoft.Extensions.Options;
 using Psp.Application.Checkout.GetCheckout;
+using Psp.Application.Payments.ReturnToMerchant;
 using Psp.Application.Payments.StartPayment;
+using Psp.Application.Transactions.ExpireTransaction;
 
 namespace Psp.Api.Checkout;
 
@@ -12,6 +15,7 @@ internal static class CheckoutEndpoints
     {
         app.MapGet("/transactions/{transactionId:guid}", GetAsync);
         app.MapPost("/transactions/{transactionId:guid}/payments", StartPaymentAsync);
+        app.MapGet("/transactions/{transactionId:guid}/return", ReturnAsync);
 
         return app;
     }
@@ -76,5 +80,19 @@ internal static class CheckoutEndpoints
                 ApiErrors.Problem(StatusCodes.Status502BadGateway, ApiErrors.ProviderError),
             _ => throw new UnreachableException(),
         };
+    }
+
+    // "Nazad na <merchant>" on an expired or used checkout.
+    private static async Task<IResult> ReturnAsync(
+        Guid transactionId,
+        ExpireTransactionHandler expireTransaction,
+        ReturnToMerchantHandler returnToMerchant,
+        IOptions<CheckoutOptions> checkout,
+        HttpResponse response,
+        CancellationToken cancellationToken)
+    {
+        await expireTransaction.HandleAsync(transactionId, cancellationToken);
+        var merchantReturn = await returnToMerchant.HandleAsync(transactionId, cancellationToken);
+        return MerchantRedirect.To(merchantReturn, checkout.Value, response);
     }
 }
