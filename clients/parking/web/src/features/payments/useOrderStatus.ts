@@ -4,17 +4,7 @@ import { useEffect, useState } from 'react';
 import { hasErrorCode } from '@/lib/api';
 
 import { fetchOrderStatus } from './orderStatusApi';
-
-const pollingLimitMs = 5 * 60_000;
-
-const pollingSteps = [
-  { untilMs: 10_000, everyMs: 1_000 },
-  { untilMs: 30_000, everyMs: 2_000 },
-  { untilMs: pollingLimitMs, everyMs: 5_000 },
-];
-
-const pollDelayAfter = (elapsedMs: number) =>
-  pollingSteps.find((step) => elapsedMs < step.untilMs)?.everyMs ?? false;
+import { getPollDelayAfter, pollingLimitMs } from './pollingSchedule';
 
 // Polls while the order is pending. After the limit, focus and reconnect still check once each.
 export const useOrderStatus = (merchantOrderId: string) => {
@@ -38,7 +28,7 @@ export const useOrderStatus = (merchantOrderId: string) => {
       if ((data && data.status !== 'Pending') || hasErrorCode(error, 'ORDER_NOT_FOUND')) {
         return false;
       }
-      return pollDelayAfter(Date.now() - openedAt);
+      return getPollDelayAfter(Date.now() - openedAt);
     },
   });
 

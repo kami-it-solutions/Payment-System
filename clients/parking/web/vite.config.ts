@@ -1,3 +1,4 @@
+/// <reference types="vitest/config" />
 import tailwindcss from '@tailwindcss/vite';
 import { tanstackRouter } from '@tanstack/router-plugin/vite';
 import react from '@vitejs/plugin-react';
@@ -15,4 +16,6 @@ export default defineConfig({
   server: {
     proxy: { '/api': { target: parkingApiUrl, changeOrigin: true } },
   },
+  // Testing Library cleans up after each test and turns on act only when the test globals are on.
+  test: { environment: 'jsdom', globals: true, clearMocks: true },
 });
