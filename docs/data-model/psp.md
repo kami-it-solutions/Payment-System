@@ -56,6 +56,7 @@ erDiagram
         varchar failed_url
         varchar error_url
         varchar webhook_url
+        varchar webhook_key_id
         bytea webhook_secret "encrypted"
         timestamptz created_at
     }
@@ -173,7 +174,9 @@ erDiagram
 ## PSP rules
 - An API key secret is never stored. Only its HMAC-SHA256 with a
   server-side key is kept. A merchant has at most two active keys.
-- The webhook secret is stored encrypted, because the PSP signs with it.
+- The webhook secret is stored encrypted with AES-256-GCM, because the
+  PSP signs with it. The key comes from configuration, and the key id is
+  bound to the ciphertext.
 - Every merchant keeps at least one active payment method.
 - `payment_method.name` is an internal English name. The checkout shows
   the visitor text through i18n, keyed by `code`.
@@ -189,7 +192,12 @@ erDiagram
   changes nothing, another one is a conflict. An approved amount that
   differs from the transaction ends in Error with `AMOUNT_MISMATCH`.
 - A final transaction status and its outbox row are saved in one database
-  transaction. The worker claims rows with `FOR UPDATE SKIP LOCKED`.
+  transaction, only when the result was applied and the merchant has a
+  webhook URL. One row per transaction and event type.
+- The worker claims rows with `FOR UPDATE SKIP LOCKED` and a 1 minute
+  lease, and sends with no database transaction open. It retries after
+  30 s, 2 min and 10 min, then every hour until 24 h after the row was
+  created, then marks it Failed. See [psp-webhook-api](../api/psp-webhook-api.md).
 - Identity tables for roles, claims, logins and tokens (including the
   authenticator key) are not drawn.
 - `audit_event` is append-only. The app's database user may only insert
@@ -211,6 +219,11 @@ NS Parking System has one API key with key_id `parking-key-1`. Its secret
 is a generated Aspire secret parameter that Parking receives as well. The
 card plug-in settings hold the Bank MERCHANT_ID 384000000000001.
 
+The webhook goes to Parking.Api's `/api/psp/payment-results` with key id
+`psp-webhook-1`. Its secret is the generated Aspire secret parameter
+`psp-parking-webhook-secret`, which Parking receives as well. The seed
+fills the webhook of a merchant seeded before webhooks existed.
+
 ## Links to other services
 No database checks these. Both sides store the value and match it
 through API calls.
@@ -218,7 +231,7 @@ through API calls.
 | PSP field | Other side | Used in |
 |---|---|---|
 | `api_key` key_id and secret | Parking configuration | init, status query, refund |
-| `merchant.webhook_secret` | Parking configuration | webhook signature |
+| `merchant.webhook_key_id` and `webhook_secret` | Parking configuration | webhook signature |
 | `transaction.merchant_order_id` | Parking order | init, webhook |
 | `transaction.id` | Parking order | init response, status query, refund |
 | `payment_attempt.provider_transaction_id` | Bank `payment_request.global_transaction_id`, Parking order | callback, webhook |

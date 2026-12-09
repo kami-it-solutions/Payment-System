@@ -1,4 +1,7 @@
+using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.Logging.Abstractions;
 using Parking.Application.Orders.CreateOrder;
+using Parking.Application.Payments.ApplyPaymentResult;
 using Parking.Domain.Common;
 using Parking.Domain.Orders;
 using Parking.Domain.Vehicles;
@@ -67,6 +70,34 @@ internal sealed class TestParking(PostgresFixture database)
     {
         await using var db = database.CreateContext();
         var handler = new CreateOrderHandler(db, Psp, new FixedTimeProvider(now ?? WednesdayMorning));
+
+        return await handler.HandleAsync(command, TestContext.Current.CancellationToken);
+    }
+
+    public async Task<ParkingOrder> CreatePendingOrderAsync(
+        string idempotencyKey = "key-1", short minutes = 60, DateTimeOffset? now = null)
+    {
+        var result = await CreateOrderAsync(Command(this, idempotencyKey, minutes), now);
+
+        await using var db = database.CreateContext();
+        return await db.Set<ParkingOrder>().AsNoTracking()
+            .SingleAsync(o => o.Id == result.OrderId, TestContext.Current.CancellationToken);
+    }
+
+    public static ApplyPaymentResultCommand Succeeded(ParkingOrder order, decimal? amount = null) =>
+        new(
+            order.MerchantOrderId,
+            PspPaymentStatus.Succeeded,
+            null,
+            amount is { } paid ? Money.Create(paid, order.Amount.Currency) : order.Amount,
+            "gtid-" + order.Id,
+            order.CreatedAt.AddMinutes(1));
+
+    public async Task<ApplyPaymentResultOutcome> ApplyAsync(ApplyPaymentResultCommand command, DateTimeOffset now)
+    {
+        await using var db = database.CreateContext();
+        var handler = new ApplyPaymentResultHandler(
+            db, new FixedTimeProvider(now), NullLogger<ApplyPaymentResultHandler>.Instance);
 
         return await handler.HandleAsync(command, TestContext.Current.CancellationToken);
     }

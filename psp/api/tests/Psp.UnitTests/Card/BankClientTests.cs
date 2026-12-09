@@ -5,6 +5,7 @@ using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using Psp.PaymentMethods.Card;
 using Psp.PaymentMethods.Card.Bank;
+using Psp.UnitTests.Signing;
 
 namespace Psp.UnitTests.Card;
 

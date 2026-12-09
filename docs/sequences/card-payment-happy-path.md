@@ -59,14 +59,14 @@ sequenceDiagram
     par Visitor returns
         PSP->>PW: Same-tab redirect to SUCCESS_URL (return page)<br>with merchantOrderId and status
         loop Every 1 s, 2 s, then 5 s, up to 5 min
-            PW->>PA: GET order status
+            PW->>PA: GET order by MERCHANT_ORDER_ID
             PA-->>PW: Pending, or Paid with the session
         end
     and Webhook delivery
-        OW->>OW: Claim outbox row (FOR UPDATE SKIP LOCKED)
+        OW->>OW: Claim outbox row (FOR UPDATE SKIP LOCKED, 1 min lease)
         OW->>PA: Signed webhook<br>MERCHANT_ORDER_ID, status, amount, GLOBAL_TRANSACTION_ID, paid_at
-        PA->>PA: Verify signature, compare amount with the order
-        PA->>PA: Order Paid, activate session (idempotent)<br>start now, end after the paid duration
+        PA->>PA: Verify signature, lock the order, compare amount with the order
+        PA->>PA: Order Paid, activate session (idempotent)<br>start now, end after the paid duration<br>or at the end of paid hours
         PA-->>OW: 200
         OW->>OW: Mark row delivered
     end

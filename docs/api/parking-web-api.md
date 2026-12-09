@@ -64,6 +64,8 @@ checkout URL.
 
 - The same key with the same body returns the same order. The same key
   with another body is a conflict.
+- A plate with an active session in the zone gets ACTIVE_SESSION_EXISTS.
+  A session past its end is marked Expired first.
 - A pending new session order for the same plate and zone returns that
   order's checkout URL. One past its expiry is marked Expired and a new
   order is created.
@@ -77,9 +79,35 @@ checkout URL.
 | 200 | the same body, for an existing order |
 | 400 | `VALIDATION_FAILED` with a code per field: `REQUIRED`, `INVALID_FORMAT`, `UNSUPPORTED_CURRENCY` |
 | 404 | `ZONE_NOT_FOUND`, `VEHICLE_NOT_FOUND` |
-| 409 | `PRICE_CHANGED` with the current `amount` and `currency`, or `IDEMPOTENCY_CONFLICT` |
+| 409 | `PRICE_CHANGED` with the current `amount` and `currency`, `ACTIVE_SESSION_EXISTS` or `IDEMPOTENCY_CONFLICT` |
 | 422 | `OUTSIDE_PAID_HOURS`, `DURATION_NOT_ALLOWED` |
 | 502 | `PAYMENT_PROVIDER_ERROR`, the PSP refused the init and the order ends in Error |
 | 503 | `PAYMENT_PROVIDER_UNAVAILABLE`, the order stays Pending |
+
+## Order status
+`GET /api/orders/by-merchant-order-id/{merchantOrderId}`
+
+The return page reads the outcome here, because the PSP return URL
+carries only `merchantOrderId` and the status in it comes from the
+browser. Parking answers from its own database and never asks the PSP.
+Sent with `Cache-Control: no-store`.
+
+| JSON field | Format |
+|---|---|
+| `orderId` | UUID |
+| `status` | Pending, Paid, Failed, Error, Expired or RefundPending |
+| `zoneName` | the zone's name |
+| `plate` | the vehicle's plate |
+| `amount` | decimal string, "60.00" |
+| `currency` | ISO 4217 code |
+| `session` | `startsAt` and `endsAt` for a Paid order, otherwise null |
+
+An unknown order or one of another visitor: 404 `ORDER_NOT_FOUND`.
+
+The page asks every 1 s for the first 10 s, every 2 s up to 30 s, then
+every 5 s up to 5 minutes, and stops at a final status. Polling pauses
+while the tab is hidden. After 5 minutes the page says the outcome will
+appear in active sessions and history, and asks once more whenever the
+page becomes visible again or the connection comes back.
 
 Errors are `application/problem+json` (RFC 9457) with a `code` field.

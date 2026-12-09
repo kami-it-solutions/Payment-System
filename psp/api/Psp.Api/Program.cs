@@ -11,6 +11,7 @@ var builder = WebApplication.CreateBuilder(args);
 
 builder.AddServiceDefaults();
 builder.AddInfrastructure();
+builder.Services.AddWebhookDelivery();
 builder.Services.AddApplication();
 builder.Services.AddCardPayments();
 builder.Services.AddProblemDetails();

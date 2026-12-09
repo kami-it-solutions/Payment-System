@@ -12,6 +12,8 @@ internal sealed class MerchantConfiguration : IEntityTypeConfiguration<Merchant>
         builder.Property(m => m.SuccessUrl).HasMaxLength(2048);
         builder.Property(m => m.FailedUrl).HasMaxLength(2048);
         builder.Property(m => m.ErrorUrl).HasMaxLength(2048);
+        builder.Property(m => m.WebhookUrl).HasMaxLength(2048);
+        builder.Property(m => m.WebhookKeyId).HasMaxLength(64);
 
         builder.HasOne<Client>().WithMany().HasForeignKey(m => m.ClientId).OnDelete(DeleteBehavior.Restrict);
     }

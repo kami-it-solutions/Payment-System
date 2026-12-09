@@ -1,5 +1,6 @@
 using Microsoft.EntityFrameworkCore;
 using Parking.Application.Payments;
+using Parking.Application.Sessions;
 using Parking.Domain.Common;
 using Parking.Domain.Orders;
 using Parking.Domain.Vehicles;
@@ -51,6 +52,11 @@ public sealed class CreateOrderHandler(IParkingDbContext db, IPspClient psp, Tim
         if (price != command.ShownPrice)
         {
             return CreateOrderResult.PriceChanged(price);
+        }
+
+        if (await ActiveSessions.ExistsAsync(db, vehicle.Plate, zone.Id, now, cancellationToken))
+        {
+            return CreateOrderResult.ActiveSessionExists;
         }
 
         var pending = await FindPendingAsync(vehicle.Plate, zone.Id, cancellationToken);

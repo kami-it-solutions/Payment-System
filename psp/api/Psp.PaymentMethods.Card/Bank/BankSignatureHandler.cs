@@ -1,5 +1,6 @@
 using System.Text;
 using Microsoft.Extensions.Options;
+using Psp.Application.Signing;
 
 namespace Psp.PaymentMethods.Card.Bank;
 
@@ -9,7 +10,7 @@ internal sealed class BankSignatureHandler(IOptions<CardOptions> options, TimePr
     protected override async Task<HttpResponseMessage> SendAsync(HttpRequestMessage request, CancellationToken cancellationToken)
     {
         var body = request.Content is null ? [] : await request.Content.ReadAsByteArrayAsync(cancellationToken);
-        var headers = BankRequestSignature.Create(
+        var headers = MessageSignature.Create(
             request.Method.Method,
             request.RequestUri!,
             body,
@@ -17,9 +18,9 @@ internal sealed class BankSignatureHandler(IOptions<CardOptions> options, TimePr
             options.Value.KeyId,
             Encoding.UTF8.GetBytes(options.Value.Secret));
 
-        Set(request, BankRequestSignature.ContentDigestHeader, headers.ContentDigest);
-        Set(request, BankRequestSignature.SignatureInputHeader, headers.SignatureInput);
-        Set(request, BankRequestSignature.SignatureHeader, headers.Signature);
+        Set(request, MessageSignature.ContentDigestHeader, headers.ContentDigest);
+        Set(request, MessageSignature.SignatureInputHeader, headers.SignatureInput);
+        Set(request, MessageSignature.SignatureHeader, headers.Signature);
 
         return await base.SendAsync(request, cancellationToken);
     }

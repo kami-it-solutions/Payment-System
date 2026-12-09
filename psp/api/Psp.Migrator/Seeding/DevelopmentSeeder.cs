@@ -1,3 +1,4 @@
+using System.Text;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Options;
 using Psp.Application.Merchants;
@@ -11,6 +12,7 @@ namespace Psp.Migrator.Seeding;
 internal sealed class DevelopmentSeeder(
     PspDbContext dbContext,
     IApiKeyHasher apiKeyHasher,
+    IWebhookSecretProtector webhookSecretProtector,
     TimeProvider timeProvider,
     IOptions<SeedOptions> options)
 {
@@ -20,14 +22,16 @@ internal sealed class DevelopmentSeeder(
         var parkingBaseUrl = options.Value.ParkingBaseUrl
             ?? throw new InvalidOperationException("Seed:ParkingBaseUrl is required for seeding.");
         var returnUrl = new Uri(parkingBaseUrl, SeedData.ParkingReturnPath).ToString();
+        var webhook = ParkingWebhook();
 
         if (!await dbContext.Set<Client>().AnyAsync(c => c.Id == SeedData.ClientId, cancellationToken))
         {
-            AddBaseData(returnUrl, now);
+            AddBaseData(returnUrl, webhook, now);
         }
         else
         {
             await UpdateReturnUrlsAsync(returnUrl, cancellationToken);
+            await UpdateWebhookAsync(webhook, cancellationToken);
         }
 
         var keyId = options.Value.ParkingKeyId
@@ -50,7 +54,22 @@ internal sealed class DevelopmentSeeder(
         await dbContext.SaveChangesAsync(cancellationToken);
     }
 
-    private void AddBaseData(string returnUrl, DateTimeOffset now)
+    private ParkingWebhookSettings ParkingWebhook()
+    {
+        var parkingApiBaseUrl = options.Value.ParkingApiBaseUrl
+            ?? throw new InvalidOperationException("Seed:ParkingApiBaseUrl is required for seeding.");
+        var keyId = options.Value.ParkingWebhookKeyId
+            ?? throw new InvalidOperationException("Seed:ParkingWebhookKeyId is required for seeding.");
+        var secret = options.Value.ParkingWebhookSecret
+            ?? throw new InvalidOperationException("Seed:ParkingWebhookSecret is required for seeding.");
+
+        return new ParkingWebhookSettings(
+            new Uri(parkingApiBaseUrl, SeedData.ParkingWebhookPath).ToString(),
+            keyId,
+            webhookSecretProtector.Protect(keyId, Encoding.UTF8.GetBytes(secret)));
+    }
+
+    private void AddBaseData(string returnUrl, ParkingWebhookSettings webhook, DateTimeOffset now)
     {
         dbContext.Add(new PaymentMethod
         {
@@ -76,6 +95,9 @@ internal sealed class DevelopmentSeeder(
             SuccessUrl = returnUrl,
             FailedUrl = returnUrl,
             ErrorUrl = returnUrl,
+            WebhookUrl = webhook.Url,
+            WebhookKeyId = webhook.KeyId,
+            WebhookSecret = webhook.ProtectedSecret,
             CreatedAt = now,
         });
         dbContext.Add(MerchantPaymentMethod.Subscribe(SeedData.MerchantId, SeedData.CardMethodId, now));
@@ -93,6 +115,17 @@ internal sealed class DevelopmentSeeder(
                     .SetProperty(m => m.ErrorUrl, returnUrl),
                 cancellationToken);
 
+    // Also fills the webhook of a merchant seeded before webhooks existed.
+    private Task<int> UpdateWebhookAsync(ParkingWebhookSettings webhook, CancellationToken cancellationToken) =>
+        dbContext.Set<Merchant>()
+            .Where(m => m.Id == SeedData.MerchantId && (m.WebhookUrl != webhook.Url || m.WebhookKeyId != webhook.KeyId))
+            .ExecuteUpdateAsync(
+                setters => setters
+                    .SetProperty(m => m.WebhookUrl, webhook.Url)
+                    .SetProperty(m => m.WebhookKeyId, webhook.KeyId)
+                    .SetProperty(m => m.WebhookSecret, webhook.ProtectedSecret),
+                cancellationToken);
+
     private void AddParkingApiKey(string keyId, DateTimeOffset now)
     {
         var secret = options.Value.ParkingKeySecret
@@ -107,4 +140,6 @@ internal sealed class DevelopmentSeeder(
             CreatedAt = now,
         });
     }
+
+    private sealed record ParkingWebhookSettings(string Url, string KeyId, byte[] ProtectedSecret);
 }

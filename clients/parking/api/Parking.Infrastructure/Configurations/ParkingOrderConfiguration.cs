@@ -1,6 +1,7 @@
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Metadata.Builders;
 using Parking.Domain.Orders;
+using Parking.Domain.Sessions;
 using Parking.Domain.Vehicles;
 using Parking.Domain.Zones;
 
@@ -20,6 +21,7 @@ internal sealed class ParkingOrderConfiguration : IEntityTypeConfiguration<Parki
         builder.Property(o => o.MerchantOrderId).HasMaxLength(64);
         builder.Property(o => o.IdempotencyKey).HasMaxLength(64);
         builder.Property(o => o.CheckoutUrl).HasMaxLength(2048);
+        builder.Property(o => o.GlobalTransactionId).HasMaxLength(64);
 
         builder.ComplexProperty(o => o.Amount, money =>
         {
@@ -35,5 +37,6 @@ internal sealed class ParkingOrderConfiguration : IEntityTypeConfiguration<Parki
 
         builder.HasOne<Zone>().WithMany().HasForeignKey(o => o.ZoneId).OnDelete(DeleteBehavior.Restrict);
         builder.HasOne<Vehicle>().WithMany().HasForeignKey(o => o.VehicleId).OnDelete(DeleteBehavior.Restrict);
+        builder.HasOne<ParkingSession>().WithMany().HasForeignKey(o => o.SessionId).OnDelete(DeleteBehavior.Restrict);
     }
 }

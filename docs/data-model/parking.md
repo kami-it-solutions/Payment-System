@@ -170,6 +170,9 @@ erDiagram
   partial index on `session` (plate, zone_id) for Active sessions. The
   plate is checked, not the vehicle, because two accounts can register
   the same plate.
+- Until the expiry job exists, a session past its end is marked Expired
+  whenever its plate and zone are checked, on create order and on
+  activation.
 - A new session order is refused with ACTIVE_SESSION_EXISTS when the
   plate already has an active session in the zone. When a new session
   order for the same plate and zone is already pending, the visitor gets
@@ -182,8 +185,15 @@ erDiagram
 - A session has at most one pending extension, enforced by a unique
   partial index on `parking_order.session_id`. A second request gets the
   pending order's checkout URL back.
-- Activation and extension are one conditional update on the session and
-  are idempotent by order.
+- Activation and extension are idempotent by order. The webhook locks
+  the order row, so a repeated result waits and then finds the first one.
+  The same result again changes nothing, another one is a conflict.
+- A new session starts when Parking activates it and lasts the paid
+  duration, cut at the end of paid hours. A day ticket ends with the
+  paid hours. A success that arrives outside paid hours, for a plate
+  with an active session in the zone, or with another amount, leaves
+  the order RefundPending with a `refund` row and its reason. An order
+  that Parking marked Expired still takes a late success.
 - An extension paid before the session ended continues from the old end.
   One paid after the end restarts the session at confirmation for the full
   paid duration, or is refunded when the zone rules no longer allow it.

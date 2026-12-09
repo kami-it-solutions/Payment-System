@@ -2,6 +2,7 @@ using System.Diagnostics;
 using System.Text.RegularExpressions;
 using Microsoft.AspNetCore.Mvc;
 using Parking.Application.Orders.CreateOrder;
+using Parking.Application.Orders.GetOrderStatus;
 using Parking.Application.Users;
 using Parking.Domain.Common;
 using Parking.Domain.Orders;
@@ -15,6 +16,7 @@ internal static partial class OrderEndpoints
     public static IEndpointRouteBuilder MapOrderEndpoints(this IEndpointRouteBuilder app)
     {
         app.MapPost("/", CreateAsync);
+        app.MapGet("/by-merchant-order-id/{merchantOrderId}", GetStatusAsync);
 
         return app;
     }
@@ -55,6 +57,8 @@ internal static partial class OrderEndpoints
                 StatusCodes.Status409Conflict,
                 ApiErrors.PriceChanged,
                 new() { ["amount"] = result.CurrentPrice!.FormatAmount(), ["currency"] = result.CurrentPrice.Currency }),
+            CreateOrderOutcome.ActiveSessionExists =>
+                ApiErrors.Problem(StatusCodes.Status409Conflict, ApiErrors.ActiveSessionExists),
             CreateOrderOutcome.IdempotencyConflict =>
                 ApiErrors.Problem(StatusCodes.Status409Conflict, ApiErrors.IdempotencyConflict),
             CreateOrderOutcome.ProviderUnavailable =>
@@ -63,6 +67,30 @@ internal static partial class OrderEndpoints
                 ApiErrors.Problem(StatusCodes.Status502BadGateway, ApiErrors.PaymentProviderError),
             _ => throw new UnreachableException(),
         };
+    }
+
+    private static async Task<IResult> GetStatusAsync(
+        string merchantOrderId,
+        GetOrderStatusHandler handler,
+        HttpResponse response,
+        CancellationToken cancellationToken)
+    {
+        response.Headers.CacheControl = "no-store";
+
+        var details = await handler.HandleAsync(DemoUser.Id, merchantOrderId, cancellationToken);
+        if (details is null)
+        {
+            return ApiErrors.Problem(StatusCodes.Status404NotFound, ApiErrors.OrderNotFound);
+        }
+
+        return TypedResults.Ok(new OrderStatusResponse(
+            details.OrderId,
+            details.Status.ToString(),
+            details.ZoneName,
+            details.Plate,
+            details.Amount.FormatAmount(),
+            details.Amount.Currency,
+            details.Session is { } session ? new OrderSessionResponse(session.StartsAt, session.EndsAt) : null));
     }
 
     private static CreateOrderResponse ToResponse(CreateOrderResult result) => new(result.OrderId, result.CheckoutUrl!);

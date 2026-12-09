@@ -116,6 +116,9 @@ const NewSessionPage = () => {
     if (hasErrorCode(order.error, 'PAYMENT_PROVIDER_UNAVAILABLE')) {
       return t('newSession.errors.paymentUnavailable');
     }
+    if (hasErrorCode(order.error, 'ACTIVE_SESSION_EXISTS')) {
+      return t('newSession.errors.activeSessionExists');
+    }
     return t('newSession.errors.failed');
   };
 

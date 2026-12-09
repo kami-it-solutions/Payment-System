@@ -3,6 +3,7 @@ using Parking.Application.Orders.CreateOrder;
 using Parking.Application.Payments;
 using Parking.Domain.Common;
 using Parking.Domain.Orders;
+using Parking.Domain.Sessions;
 
 namespace Parking.IntegrationTests;
 
@@ -81,6 +82,36 @@ public sealed class CreateOrderHandlerTests(PostgresFixture database)
         Assert.Equal(CreateOrderOutcome.Created, second.Outcome);
         Assert.NotEqual(first.OrderId, second.OrderId);
         Assert.Equal(OrderStatus.Expired, (await FindOrderAsync(first.OrderId)).Status);
+    }
+
+    [Fact]
+    public async Task PlateWithAnActiveSessionCannotOrderAgain()
+    {
+        var parking = await TestParking.SeedAsync(database);
+        var order = await parking.CreatePendingOrderAsync();
+        await parking.ApplyAsync(TestParking.Succeeded(order), TestParking.WednesdayMorning.AddMinutes(2));
+
+        var result = await parking.CreateOrderAsync(
+            TestParking.Command(parking, "key-2"), TestParking.WednesdayMorning.AddMinutes(30));
+
+        Assert.Equal(CreateOrderOutcome.ActiveSessionExists, result.Outcome);
+        Assert.Single(parking.Psp.Requests);
+    }
+
+    [Fact]
+    public async Task EndedSessionNoLongerBlocksThePlate()
+    {
+        var parking = await TestParking.SeedAsync(database);
+        var order = await parking.CreatePendingOrderAsync();
+        await parking.ApplyAsync(TestParking.Succeeded(order), TestParking.WednesdayMorning.AddMinutes(2));
+
+        var result = await parking.CreateOrderAsync(
+            TestParking.Command(parking, "key-2"), TestParking.WednesdayMorning.AddMinutes(62));
+
+        Assert.Equal(CreateOrderOutcome.Created, result.Outcome);
+        await using var db = database.CreateContext();
+        var session = await db.Set<ParkingSession>().AsNoTracking().SingleAsync(s => s.Plate == parking.Plate, CancellationToken);
+        Assert.Equal(SessionStatus.Expired, session.Status);
     }
 
     [Fact]

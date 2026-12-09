@@ -1,10 +1,15 @@
+using System.Text.Json;
 using Microsoft.EntityFrameworkCore;
+using Psp.Application.Webhooks;
+using Psp.Domain.Merchants;
 using Psp.Domain.Payments;
 using Psp.Domain.Transactions;
+using Psp.Domain.Webhooks;
 
 namespace Psp.Application.Payments.CompletePayment;
 
-// Plug-in neutral: a provider result moves the transaction and its attempt to a final status once.
+// Plug-in neutral: a provider result moves the transaction and its attempt to a final status once,
+// together with the webhook outbox row for the merchant.
 public sealed class CompletePaymentHandler(IPspDbContext db, TimeProvider timeProvider)
 {
     public Task<CompletePaymentOutcome> HandleAsync(CompletePaymentCommand command, CancellationToken cancellationToken) =>
@@ -60,8 +65,48 @@ public sealed class CompletePaymentHandler(IPspDbContext db, TimeProvider timePr
                     .SetProperty(a => a.CompletedAt, now),
                 cancellationToken);
 
+        await AddWebhookAsync(transaction, transactionStatus, command, resultCode, now, cancellationToken);
+
         await dbTransaction.CommitAsync(cancellationToken);
         return CompletePaymentOutcome.Applied;
+    }
+
+    private async Task AddWebhookAsync(
+        Transaction transaction,
+        TransactionStatus status,
+        CompletePaymentCommand command,
+        string? resultCode,
+        DateTimeOffset now,
+        CancellationToken cancellationToken)
+    {
+        var hasWebhook = await db.Set<Merchant>()
+            .AnyAsync(m => m.Id == transaction.MerchantId && m.WebhookUrl != null, cancellationToken);
+        if (!hasWebhook)
+        {
+            return;
+        }
+
+        var eventId = Guid.CreateVersion7(now);
+        var body = new PaymentResultWebhookBody(
+            eventId,
+            transaction.MerchantOrderId,
+            transaction.Id,
+            status.ToString(),
+            resultCode,
+            transaction.Amount.FormatAmount(),
+            transaction.Amount.Currency,
+            command.ProviderTransactionId,
+            status == TransactionStatus.Succeeded ? command.PaidAt : null,
+            now);
+
+        db.Set<WebhookOutboxEntry>().Add(WebhookOutboxEntry.Create(
+            eventId,
+            transaction.MerchantId,
+            transaction.Id,
+            status,
+            JsonSerializer.Serialize(body, JsonSerializerOptions.Web),
+            now));
+        await db.SaveChangesAsync(cancellationToken);
     }
 
     private static TransactionStatus ToTransactionStatus(PaymentOutcome outcome) => outcome switch

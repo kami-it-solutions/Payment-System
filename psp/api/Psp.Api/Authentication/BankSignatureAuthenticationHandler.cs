@@ -3,8 +3,8 @@ using System.Text;
 using System.Text.Encodings.Web;
 using Microsoft.AspNetCore.Authentication;
 using Microsoft.Extensions.Options;
+using Psp.Application.Signing;
 using Psp.PaymentMethods.Card;
-using Psp.PaymentMethods.Card.Bank;
 
 namespace Psp.Api.Authentication;
 
@@ -20,7 +20,7 @@ internal sealed class BankSignatureAuthenticationHandler(
 
     protected override async Task<AuthenticateResult> HandleAuthenticateAsync()
     {
-        if (!Request.Headers.TryGetValue(BankRequestSignature.SignatureInputHeader, out var signatureInput))
+        if (!Request.Headers.TryGetValue(MessageSignature.SignatureInputHeader, out var signatureInput))
         {
             return AuthenticateResult.NoResult();
         }
@@ -40,10 +40,10 @@ internal sealed class BankSignatureAuthenticationHandler(
             Request.PathBase.Add(Request.Path).ToUriComponent(),
             Request.QueryString.HasValue ? Request.QueryString.ToUriComponent() : "?",
             buffer.ToArray(),
-            Request.Headers[BankRequestSignature.ContentDigestHeader],
+            Request.Headers[MessageSignature.ContentDigestHeader],
             signatureInput,
-            Request.Headers[BankRequestSignature.SignatureHeader]);
-        var check = BankRequestSignature.Verify(
+            Request.Headers[MessageSignature.SignatureHeader]);
+        var check = MessageSignature.Verify(
             request, TimeProvider.GetUtcNow(), card.Value.KeyId, Encoding.UTF8.GetBytes(card.Value.Secret));
 
         if (check != SignatureCheck.Valid)

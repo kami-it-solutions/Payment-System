@@ -1,8 +1,11 @@
+using System.Text.Json;
 using Microsoft.EntityFrameworkCore;
 using Psp.Application.Payments.CompletePayment;
+using Psp.Application.Webhooks;
 using Psp.Domain.Common;
 using Psp.Domain.Payments;
 using Psp.Domain.Transactions;
+using Psp.Domain.Webhooks;
 using Psp.PaymentMethods.Card;
 using Psp.PaymentMethods.Card.Bank;
 
@@ -29,6 +32,65 @@ public sealed class BankPaymentResultHandlerTests(PostgresFixture database)
         Assert.Equal(result.AcquirerTimestamp, attempt.PaidAt);
         Assert.Null(attempt.ResultCode);
         Assert.NotNull(attempt.CompletedAt);
+    }
+
+    [Fact]
+    public async Task ApprovedResultQueuesTheWebhookInTheSameTransaction()
+    {
+        var (transactionId, payment) = await StartAsync(60m);
+        var result = ResultFor(payment, BankPaymentStatus.Approved);
+
+        await ApplyAsync(result);
+
+        var entry = Assert.Single(await LoadOutboxAsync(transactionId));
+        Assert.Equal(TransactionStatus.Succeeded, entry.EventType);
+        Assert.Equal(WebhookOutboxStatus.Pending, entry.Status);
+        Assert.Equal(0, entry.AttemptCount);
+        var body = JsonSerializer.Deserialize<PaymentResultWebhookBody>(entry.Payload, JsonSerializerOptions.Web)!;
+        Assert.Equal(entry.Id, body.EventId);
+        Assert.Equal(transactionId, body.TransactionId);
+        Assert.Equal("Succeeded", body.Status);
+        Assert.Equal("60.00", body.Amount);
+        Assert.Equal("RSD", body.Currency);
+        Assert.Equal(result.GlobalTransactionId.ToString(), body.GlobalTransactionId);
+        Assert.Equal(result.AcquirerTimestamp, body.PaidAt);
+    }
+
+    [Fact]
+    public async Task SameResultTwiceQueuesOneWebhook()
+    {
+        var (transactionId, payment) = await StartAsync(60m);
+        var result = ResultFor(payment, BankPaymentStatus.Approved);
+
+        await ApplyAsync(result);
+        await ApplyAsync(result);
+
+        Assert.Single(await LoadOutboxAsync(transactionId));
+    }
+
+    [Fact]
+    public async Task DeclinedResultQueuesAWebhookWithoutPaidAt()
+    {
+        var (transactionId, payment) = await StartAsync(60m);
+
+        await ApplyAsync(ResultFor(payment, BankPaymentStatus.Declined, "INSUFFICIENT_FUNDS"));
+
+        var entry = Assert.Single(await LoadOutboxAsync(transactionId));
+        var body = JsonSerializer.Deserialize<PaymentResultWebhookBody>(entry.Payload, JsonSerializerOptions.Web)!;
+        Assert.Equal("Failed", body.Status);
+        Assert.Equal("INSUFFICIENT_FUNDS", body.ResultCode);
+        Assert.Null(body.PaidAt);
+    }
+
+    [Fact]
+    public async Task MerchantWithoutAWebhookGetsNoOutboxRow()
+    {
+        var merchant = await TestMerchant.SeedAsync(database, withWebhook: false);
+        var transactionId = (await merchant.InitiateAsync(Guid.NewGuid().ToString(), 60m)).TransactionId;
+        var payment = await CardCheckout.StartAsync(database, transactionId);
+
+        Assert.Equal(CompletePaymentOutcome.Applied, await ApplyAsync(ResultFor(payment, BankPaymentStatus.Approved)));
+        Assert.Empty(await LoadOutboxAsync(transactionId));
     }
 
     [Theory]
@@ -137,6 +199,14 @@ public sealed class BankPaymentResultHandlerTests(PostgresFixture database)
         await using var db = database.CreateContext();
         var handler = new BankPaymentResultHandler(db, new CompletePaymentHandler(db, TimeProvider.System));
         return await handler.HandleAsync(result, CancellationToken);
+    }
+
+    private async Task<List<WebhookOutboxEntry>> LoadOutboxAsync(Guid transactionId)
+    {
+        await using var db = database.CreateContext();
+        return await db.Set<WebhookOutboxEntry>().AsNoTracking()
+            .Where(e => e.TransactionId == transactionId)
+            .ToListAsync(CancellationToken);
     }
 
     private async Task<(Transaction Transaction, PaymentAttempt Attempt)> LoadAsync(Guid transactionId)

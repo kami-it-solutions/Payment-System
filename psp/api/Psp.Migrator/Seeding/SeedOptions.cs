@@ -8,4 +8,7 @@ public sealed class SeedOptions
     public Uri? ParkingBaseUrl { get; set; }
     public string? ParkingKeyId { get; set; }
     public string? ParkingKeySecret { get; set; }
+    public Uri? ParkingApiBaseUrl { get; set; }
+    public string? ParkingWebhookKeyId { get; set; }
+    public string? ParkingWebhookSecret { get; set; }
 }

@@ -35,6 +35,10 @@ namespace Parking.Infrastructure.Migrations
                         .HasColumnType("character varying(2048)")
                         .HasColumnName("checkout_url");
 
+                    b.Property<DateTimeOffset?>("CompletedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("completed_at");
+
                     b.Property<DateTimeOffset>("CreatedAt")
                         .HasColumnType("timestamp with time zone")
                         .HasColumnName("created_at");
@@ -47,6 +51,11 @@ namespace Parking.Infrastructure.Migrations
                         .HasColumnType("timestamp with time zone")
                         .HasColumnName("expires_at");
 
+                    b.Property<string>("GlobalTransactionId")
+                        .HasMaxLength(64)
+                        .HasColumnType("character varying(64)")
+                        .HasColumnName("global_transaction_id");
+
                     b.Property<string>("IdempotencyKey")
                         .IsRequired()
                         .HasMaxLength(64)
@@ -58,6 +67,10 @@ namespace Parking.Infrastructure.Migrations
                         .HasMaxLength(64)
                         .HasColumnType("character varying(64)")
                         .HasColumnName("merchant_order_id");
+
+                    b.Property<DateTimeOffset?>("PaidAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("paid_at");
 
                     b.Property<string>("Plate")
                         .IsRequired()
@@ -74,6 +87,10 @@ namespace Parking.Infrastructure.Migrations
                     b.Property<Guid?>("PspTransactionId")
                         .HasColumnType("uuid")
                         .HasColumnName("psp_transaction_id");
+
+                    b.Property<Guid?>("SessionId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("session_id");
 
                     b.Property<string>("Status")
                         .IsRequired()
@@ -123,6 +140,9 @@ namespace Parking.Infrastructure.Migrations
                         .IsUnique()
                         .HasDatabaseName("ix_parking_order_merchant_order_id");
 
+                    b.HasIndex("SessionId")
+                        .HasDatabaseName("ix_parking_order_session_id");
+
                     b.HasIndex("VehicleId")
                         .HasDatabaseName("ix_parking_order_vehicle_id");
 
@@ -143,6 +163,118 @@ namespace Parking.Infrastructure.Migrations
                             t.HasCheckConstraint("ck_parking_order_amount_positive", "amount > 0");
 
                             t.HasCheckConstraint("ck_parking_order_duration_positive", "duration_minutes > 0");
+                        });
+                });
+
+            modelBuilder.Entity("Parking.Domain.Refunds.Refund", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid")
+                        .HasColumnName("id");
+
+                    b.Property<DateTimeOffset?>("CompletedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("completed_at");
+
+                    b.Property<DateTimeOffset>("CreatedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("created_at");
+
+                    b.Property<Guid>("OrderId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("order_id");
+
+                    b.Property<Guid?>("PspRefundId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("psp_refund_id");
+
+                    b.Property<string>("Reason")
+                        .IsRequired()
+                        .HasMaxLength(32)
+                        .HasColumnType("character varying(32)")
+                        .HasColumnName("reason");
+
+                    b.Property<string>("Status")
+                        .IsRequired()
+                        .HasMaxLength(20)
+                        .HasColumnType("character varying(20)")
+                        .HasColumnName("status");
+
+                    b.HasKey("Id")
+                        .HasName("pk_refund");
+
+                    b.HasIndex("OrderId")
+                        .IsUnique()
+                        .HasDatabaseName("ix_refund_order_id");
+
+                    b.ToTable("refund", (string)null);
+                });
+
+            modelBuilder.Entity("Parking.Domain.Sessions.ParkingSession", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid")
+                        .HasColumnName("id");
+
+                    b.Property<DateTimeOffset>("CreatedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("created_at");
+
+                    b.Property<DateTimeOffset>("EndsAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("ends_at");
+
+                    b.Property<short>("ExtensionCount")
+                        .HasColumnType("smallint")
+                        .HasColumnName("extension_count");
+
+                    b.Property<string>("Plate")
+                        .IsRequired()
+                        .HasMaxLength(16)
+                        .HasColumnType("character varying(16)")
+                        .HasColumnName("plate");
+
+                    b.Property<DateTimeOffset>("StartsAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("starts_at");
+
+                    b.Property<string>("Status")
+                        .IsRequired()
+                        .HasMaxLength(20)
+                        .HasColumnType("character varying(20)")
+                        .HasColumnName("status");
+
+                    b.Property<Guid>("UserId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("user_id");
+
+                    b.Property<Guid>("VehicleId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("vehicle_id");
+
+                    b.Property<Guid>("ZoneId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("zone_id");
+
+                    b.HasKey("Id")
+                        .HasName("pk_session");
+
+                    b.HasIndex("VehicleId")
+                        .HasDatabaseName("ix_session_vehicle_id");
+
+                    b.HasIndex("ZoneId")
+                        .HasDatabaseName("ix_session_zone_id");
+
+                    b.HasIndex("Plate", "ZoneId")
+                        .IsUnique()
+                        .HasDatabaseName("ix_session_plate_zone_id")
+                        .HasFilter("status = 'Active'");
+
+                    b.ToTable("session", null, t =>
+                        {
+                            t.HasCheckConstraint("ck_session_ends_after_start", "ends_at > starts_at");
                         });
                 });
 
@@ -313,6 +445,12 @@ namespace Parking.Infrastructure.Migrations
 
             modelBuilder.Entity("Parking.Domain.Orders.ParkingOrder", b =>
                 {
+                    b.HasOne("Parking.Domain.Sessions.ParkingSession", null)
+                        .WithMany()
+                        .HasForeignKey("SessionId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .HasConstraintName("fk_parking_order_parking_session_session_id");
+
                     b.HasOne("Parking.Domain.Vehicles.Vehicle", null)
                         .WithMany()
                         .HasForeignKey("VehicleId")
@@ -326,6 +464,33 @@ namespace Parking.Infrastructure.Migrations
                         .OnDelete(DeleteBehavior.Restrict)
                         .IsRequired()
                         .HasConstraintName("fk_parking_order_zone_zone_id");
+                });
+
+            modelBuilder.Entity("Parking.Domain.Refunds.Refund", b =>
+                {
+                    b.HasOne("Parking.Domain.Orders.ParkingOrder", null)
+                        .WithOne()
+                        .HasForeignKey("Parking.Domain.Refunds.Refund", "OrderId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired()
+                        .HasConstraintName("fk_refund_parking_order_order_id");
+                });
+
+            modelBuilder.Entity("Parking.Domain.Sessions.ParkingSession", b =>
+                {
+                    b.HasOne("Parking.Domain.Vehicles.Vehicle", null)
+                        .WithMany()
+                        .HasForeignKey("VehicleId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired()
+                        .HasConstraintName("fk_session_vehicle_vehicle_id");
+
+                    b.HasOne("Parking.Domain.Zones.Zone", null)
+                        .WithMany()
+                        .HasForeignKey("ZoneId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired()
+                        .HasConstraintName("fk_session_zone_zone_id");
                 });
 
             modelBuilder.Entity("Parking.Domain.Zones.ZoneTariff", b =>

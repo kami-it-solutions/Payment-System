@@ -28,6 +28,10 @@ var pspApiKeyHashKey = AddKey("psp-api-key-hash-key");
 var parkingPspKeyId = "parking-key-1";
 var parkingPspKeySecret = AddKey("parking-psp-api-key");
 
+var pspWebhookEncryptionKey = AddKey("psp-webhook-encryption-key");
+var parkingWebhookKeyId = "psp-webhook-1";
+var parkingWebhookSecret = AddKey("psp-parking-webhook-secret");
+
 var postgres = builder.AddPostgres("postgres")
     .WithImageTag("18")
     .WithDataVolume()
@@ -81,6 +85,10 @@ var pspMigrator = builder.AddDotnetProject("psp-migrator", "../../psp/api/Psp.Mi
     .WithEnvironment("Seed__ParkingBaseUrl", parkingWeb.GetEndpoint("http"))
     .WithEnvironment("Seed__ParkingKeyId", parkingPspKeyId)
     .WithEnvironment("Seed__ParkingKeySecret", parkingPspKeySecret)
+    .WithEnvironment("Webhooks__EncryptionKey", pspWebhookEncryptionKey)
+    .WithEnvironment("Seed__ParkingApiBaseUrl", parkingApi.GetEndpoint("https"))
+    .WithEnvironment("Seed__ParkingWebhookKeyId", parkingWebhookKeyId)
+    .WithEnvironment("Seed__ParkingWebhookSecret", parkingWebhookSecret)
     .WaitFor(pspDb);
 
 var pspApi = builder.AddDotnetProject("psp-api", "../../psp/api/Psp.Api/Psp.Api.csproj")
@@ -88,6 +96,7 @@ var pspApi = builder.AddDotnetProject("psp-api", "../../psp/api/Psp.Api/Psp.Api.
     .WithEnvironment("ApiKeys__HashKey", pspApiKeyHashKey)
     .WithEnvironment("Card__KeyId", pspBankKeyId)
     .WithEnvironment("Card__Secret", pspBankSecret)
+    .WithEnvironment("Webhooks__EncryptionKey", pspWebhookEncryptionKey)
     .WaitFor(pspDb)
     .WaitForCompletion(pspMigrator);
 
@@ -107,7 +116,9 @@ pspApi.WithEnvironment("Checkout__BaseUrl", pspCheckout.GetEndpoint("http"));
 
 parkingApi
     .WithReference(pspApi)
-    .WithEnvironment("Psp__ApiKey", ReferenceExpression.Create($"psp_{parkingPspKeyId}_{parkingPspKeySecret}"));
+    .WithEnvironment("Psp__ApiKey", ReferenceExpression.Create($"psp_{parkingPspKeyId}_{parkingPspKeySecret}"))
+    .WithEnvironment("PspWebhook__KeyId", parkingWebhookKeyId)
+    .WithEnvironment("PspWebhook__Secret", parkingWebhookSecret);
 
 var bankMigrator = builder.AddDotnetProject("bank-migrator", "../../providers/bank/api/Bank.Migrator/Bank.Migrator.csproj")
     .WithReference(builder.AddConnectionString("bankdb-owner", PostgresLogin("bankdb", "bank_owner", bankOwnerPassword)), "bankdb")

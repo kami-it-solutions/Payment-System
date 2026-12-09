@@ -1,14 +1,14 @@
 using System.Text;
-using Psp.PaymentMethods.Card.Bank;
+using Psp.Application.Signing;
 
-namespace Psp.UnitTests.Card;
+namespace Psp.UnitTests.Signing;
 
-public sealed class BankRequestSignatureTests
+public sealed class MessageSignatureTests
 {
     [Fact]
     public void CreateMatchesTheGoldenVector()
     {
-        var headers = BankRequestSignature.Create(
+        var headers = MessageSignature.Create(
             "POST",
             new Uri($"https://bank.test{GoldenVector.Path}"),
             Encoding.UTF8.GetBytes(GoldenVector.Body),
@@ -22,9 +22,25 @@ public sealed class BankRequestSignatureTests
     }
 
     [Fact]
+    public void CreateMatchesTheWebhookGoldenVector()
+    {
+        var headers = MessageSignature.Create(
+            "POST",
+            new Uri(GoldenVector.Webhook.Url),
+            Encoding.UTF8.GetBytes(GoldenVector.Webhook.Body),
+            GoldenVector.Webhook.Created,
+            GoldenVector.Webhook.KeyId,
+            Encoding.UTF8.GetBytes(GoldenVector.Webhook.Secret));
+
+        Assert.Equal(GoldenVector.Webhook.ContentDigest, headers.ContentDigest);
+        Assert.Equal(GoldenVector.Webhook.SignatureInput, headers.SignatureInput);
+        Assert.Equal(GoldenVector.Webhook.Signature, headers.Signature);
+    }
+
+    [Fact]
     public void ContentDigestMatchesTheRfc9530Example()
     {
-        var headers = BankRequestSignature.Create(
+        var headers = MessageSignature.Create(
             "POST", new Uri("https://bank.test/"), "{\"hello\": \"world\"}"u8, 0, GoldenVector.KeyId, "secret"u8);
 
         Assert.Equal("sha-256=:X48E9qOokqqrvdts8nOJRJN3OWDUoyWxBf7kbu9DBPE=:", headers.ContentDigest);
@@ -47,7 +63,7 @@ public sealed class BankRequestSignatureTests
     public void VerifyAcceptsWhatCreateSigns()
     {
         var body = Encoding.UTF8.GetBytes(GoldenVector.Body);
-        var headers = BankRequestSignature.Create(
+        var headers = MessageSignature.Create(
             "POST", new Uri($"https://psp.test{GoldenVector.Path}"), body, GoldenVector.Created, GoldenVector.KeyId, Secret);
         var request = new SignedRequest(
             "POST", GoldenVector.Path, "?", body, headers.ContentDigest, headers.SignatureInput, headers.Signature);
@@ -69,13 +85,13 @@ public sealed class BankRequestSignatureTests
     public void VerifyRejectsAnotherKeyId() =>
         Assert.Equal(
             SignatureCheck.UnknownKey,
-            BankRequestSignature.Verify(CallbackRequest(), CallbackTime(), "psp-key-2", Secret));
+            MessageSignature.Verify(CallbackRequest(), CallbackTime(), "psp-key-2", Secret));
 
     [Fact]
     public void VerifyRejectsAnotherSecret() =>
         Assert.Equal(
             SignatureCheck.Mismatch,
-            BankRequestSignature.Verify(CallbackRequest(), CallbackTime(), GoldenVector.KeyId, "another-secret"u8));
+            MessageSignature.Verify(CallbackRequest(), CallbackTime(), GoldenVector.KeyId, "another-secret"u8));
 
     [Theory]
     [InlineData(-301)]
@@ -108,9 +124,9 @@ public sealed class BankRequestSignatureTests
             GoldenVector.Callback.Signature);
 
     private static SignatureCheck Verify(SignedRequest request, long? now = null) =>
-        BankRequestSignature.Verify(
+        MessageSignature.Verify(
             request, DateTimeOffset.FromUnixTimeSeconds(now ?? GoldenVector.Callback.Created), GoldenVector.KeyId, Secret);
 
     private static SignatureHeaders Sign(string uri) =>
-        BankRequestSignature.Create("GET", new Uri(uri), [], GoldenVector.Created, GoldenVector.KeyId, "secret"u8);
+        MessageSignature.Create("GET", new Uri(uri), [], GoldenVector.Created, GoldenVector.KeyId, "secret"u8);
 }

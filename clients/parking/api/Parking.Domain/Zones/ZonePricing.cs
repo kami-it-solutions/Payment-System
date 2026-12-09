@@ -17,7 +17,7 @@ public static class ZonePricing
 
         if (tariff is null)
         {
-            return new ZoneQuote(zone.Currency, zone.DurationStepMinutes, [], null, FindNextPaidStart(zone, local));
+            return new ZoneQuote(zone.Currency, zone.DurationStepMinutes, [], null, FindNextPaidStart(zone, local), null);
         }
 
         var paidHoursEnd = ToOffset(local.Date + tariff.EndTime.ToTimeSpan());
@@ -30,7 +30,8 @@ public static class ZonePricing
             zone.DurationStepMinutes,
             ListDurations(zone, tariff, now, paidHoursEnd, dayTicket),
             dayTicket,
-            null);
+            null,
+            paidHoursEnd);
     }
 
     // Only the last step may end early at the end of the paid hours, and it is paid in full.

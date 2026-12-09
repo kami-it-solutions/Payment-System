@@ -12,7 +12,8 @@ public sealed record ZoneQuote(
     short StepMinutes,
     IReadOnlyList<DurationOption> Durations,
     DayTicketOption? DayTicket,
-    DateTimeOffset? FreeUntil)
+    DateTimeOffset? FreeUntil,
+    DateTimeOffset? PaidHoursEnd)
 {
     public bool IsPaidNow => Durations.Count > 0;
 

@@ -37,23 +37,50 @@
       "priceChanged": "Cena se promenila. Proveri novu cenu i plati ponovo.",
       "durationUnavailable": "Izabrano trajanje više nije dostupno. Izaberi ponovo.",
       "paymentUnavailable": "Plaćanje trenutno nije dostupno. Pokušaj ponovo za par trenutaka.",
+      "activeSessionExists": "Vozilo već ima aktivan parking u ovoj zoni.",
       "failed": "Plaćanje trenutno ne može da se pokrene. Pokušaj ponovo."
     }
   },
   "paymentReturn": {
     "title": "Plaćanje",
-    "success": {
-      "heading": "Plaćanje je primljeno",
-      "body": "Aktiviramo parking, to traje nekoliko sekundi."
+    "retry": "Pokušaj ponovo",
+    "newSession": "Nova parking sesija",
+    "details": {
+      "zone": "Zona",
+      "vehicle": "Vozilo",
+      "validUntil": "Važi do",
+      "paid": "Plaćeno"
+    },
+    "pending": {
+      "heading": "Obrada plaćanja",
+      "body": "Čekamo potvrdu plaćanja. Ovo obično traje nekoliko sekundi."
+    },
+    "paid": {
+      "heading": "Plaćanje je uspelo",
+      "body": "Parking je aktivan."
     },
     "failed": {
       "heading": "Plaćanje nije uspelo",
-      "body": "Novac nije skinut.",
-      "retry": "Pokušaj ponovo"
+      "body": "Plaćanje je odbijeno. Iznos nije naplaćen."
     },
-    "checking": {
-      "heading": "Proveravamo plaćanje",
-      "body": "Ishod ćeš videti u aktivnim sesijama."
+    "error": {
+      "heading": "Došlo je do greške",
+      "body": "Plaćanje nije završeno. Iznos nije naplaćen."
+    },
+    "refundPending": {
+      "heading": "Parking nije pokrenut",
+      "body": "Plaćanje je uspelo, ali parking sesija nije mogla da počne. Novac će biti vraćen istim načinom plaćanja."
+    },
+    "expired": {
+      "heading": "Plaćanje je isteklo",
+      "body": "Vreme za plaćanje je isteklo. Iznos nije naplaćen."
+    },
+    "unknown": {
+      "heading": "Ishod još nije poznat",
+      "body": "Ishod plaćanja pojaviće se u aktivnim sesijama i istoriji."
+    },
+    "notFound": {
+      "heading": "Plaćanje nije pronađeno"
     }
   }
 }

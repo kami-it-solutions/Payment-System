@@ -1,6 +1,7 @@
-namespace Psp.UnitTests.Card;
+namespace Psp.UnitTests.Signing;
 
-// The same vectors are checked by the Bank in Bank.UnitTests PspSignatureTests.
+// The Bank checks the same Bank vectors in Bank.UnitTests PspSignatureTests.
+// Parking checks the webhook vector in Parking.UnitTests PspWebhookSignatureTests.
 internal static class GoldenVector
 {
     public const string Secret = "golden-vector-secret-0123456789-abcdefghijklmnopqrstuvwxyz-ABCDEFGH";
@@ -28,5 +29,21 @@ internal static class GoldenVector
         public const string SignatureInput =
             "sig1=(\"@method\" \"@path\" \"@query\" \"content-digest\");created=1796725100;keyid=\"psp-key-1\";alg=\"hmac-sha256\"";
         public const string Signature = "sig1=:v1CTHneHRCyo57yiAW9ZKRpN467g6Wfv5lU9BDmD7W4=:";
+    }
+
+    public static class Webhook
+    {
+        public const string Secret = "golden-webhook-secret-0123456789-abcdefghijklmnopqrstuvwxyz-ABCDEF";
+        public const string KeyId = "psp-webhook-1";
+        public const long Created = 1796807530;
+        public const string Url = "https://parking.test/api/psp/payment-results";
+
+        public const string Body =
+            """{"eventId":"019b0f3a-6c00-7000-8000-000000000001","merchantOrderId":"3f9c1d2e-8a47-4b6e-9c05-7d1e2f3a4b5c","transactionId":"019b0f2e-1a00-7000-8000-000000000002","status":"Succeeded","resultCode":null,"amount":"60.00","currency":"RSD","globalTransactionId":"019b0000-0000-7000-8000-000000000001","paidAt":"2026-12-09T09:12:02.654321+00:00","occurredAt":"2026-12-09T09:12:02.701234+00:00"}""";
+
+        public const string ContentDigest = "sha-256=:E6SAD8RTj68dLs6CZepbzFvVmiZ8thVo0JR1Ji1w9Jk=:";
+        public const string SignatureInput =
+            "sig1=(\"@method\" \"@path\" \"@query\" \"content-digest\");created=1796807530;keyid=\"psp-webhook-1\";alg=\"hmac-sha256\"";
+        public const string Signature = "sig1=:IURIo8F4zaSDgsdDSrtIXMbUWggr9zJUI348iYJVjX0=:";
     }
 }

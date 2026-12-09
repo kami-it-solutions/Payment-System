@@ -3,11 +3,11 @@ using System.Security.Cryptography;
 using System.Text;
 using System.Text.RegularExpressions;
 
-namespace Psp.PaymentMethods.Card.Bank;
+namespace Psp.Application.Signing;
 
-// The Bank's fixed RFC 9421 profile: HMAC-SHA256 over method, path, query and an RFC 9530 Content-Digest.
-// The PSP signs its requests to the Bank with it and checks the Bank's callbacks with it.
-public static partial class BankRequestSignature
+// The fixed RFC 9421 profile: HMAC-SHA256 over method, path, query and an RFC 9530 Content-Digest.
+// The PSP uses it with the Bank in both directions and to sign its webhooks to merchants.
+public static partial class MessageSignature
 {
     public const string ContentDigestHeader = "Content-Digest";
     public const string SignatureInputHeader = "Signature-Input";
