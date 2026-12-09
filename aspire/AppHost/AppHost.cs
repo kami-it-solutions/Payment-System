@@ -52,9 +52,15 @@ var parkingDb = postgres.AddDatabase("parkingdb");
 var pspDb = postgres.AddDatabase("pspdb");
 var bankDb = postgres.AddDatabase("bankdb");
 
-var parkingApi = builder.AddDotnetProject("parking-api", "../../clients/parking/api/Parking.Api/Parking.Api.csproj")
-    .WithReference(parkingDb)
+var parkingMigrator = builder.AddDotnetProject("parking-migrator", "../../clients/parking/api/Parking.Migrator/Parking.Migrator.csproj")
+    .WithReference(builder.AddConnectionString("parkingdb-owner", PostgresLogin("parkingdb", "parking_owner", parkingOwnerPassword)), "parkingdb")
+    .WithEnvironment("Seed__Enabled", "true")
     .WaitFor(parkingDb);
+
+var parkingApi = builder.AddDotnetProject("parking-api", "../../clients/parking/api/Parking.Api/Parking.Api.csproj")
+    .WithReference(builder.AddConnectionString("parkingdb-app", PostgresLogin("parkingdb", "parking_app", parkingAppPassword)), "parkingdb")
+    .WaitFor(parkingDb)
+    .WaitForCompletion(parkingMigrator);
 
 var pspMigrator = builder.AddDotnetProject("psp-migrator", "../../psp/api/Psp.Migrator/Psp.Migrator.csproj")
     .WithReference(builder.AddConnectionString("pspdb-owner", PostgresLogin("pspdb", "psp_owner", pspOwnerPassword)), "pspdb")

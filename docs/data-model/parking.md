@@ -186,6 +186,9 @@ erDiagram
   The visitor is told about the time without valid parking.
 - An extension moves the scheduled notification to the new end. Channel
   fields are added with the notification channel decision.
+- Check constraints keep zones and tariffs valid: positive step, minimum
+  at least one step, maximum not below the minimum, positive prices,
+  start before end and at least one day per tariff.
 - Identity tables for roles, claims, logins and tokens are not drawn.
 - `audit_event` is append-only. The app's database user may only insert
   and read it. It has no foreign keys, so it outlives the rows it names.
@@ -195,15 +198,15 @@ erDiagram
 ## Seed zones
 Prices in RSD.
 
-| Name | Kind | Step and min | Longest stay | Extension | Cooldown | Day ticket |
-|---|---|---|---|---|---|---|
-| Ekstra zona | Zone | 60 min | 60 min | no | 60 min | none |
-| Crvena zona | Zone | 60 min | 120 min | at most 1 | 30 min | none |
-| Plava zona | Zone | 60 min | no limit | no limit | none | none |
-| Bela zona | Zone | 60 min | no limit | no limit | none | 95,00 |
-| Parkiralište SPENS | Location | 60 min | no limit | no limit | none | 95,00 |
-| Sremski Karlovci, I zona | Zone | 60 min | no limit | no limit | none | none |
-| Sremski Karlovci, parkiralište | Location | 60 min | no limit | no limit | none | 300,00 |
+| Code | Name | Kind | Step and min | Longest stay | Extension | Cooldown | Day ticket |
+|---|---|---|---|---|---|---|---|
+| ns-ekstra | Ekstra zona | Zone | 60 min | 60 min | no | 60 min | none |
+| ns-crvena | Crvena zona | Zone | 60 min | 120 min | at most 1 | 30 min | none |
+| ns-plava | Plava zona | Zone | 60 min | no limit | no limit | none | none |
+| ns-bela | Bela zona | Zone | 60 min | no limit | no limit | none | 95,00 |
+| ns-spens | Parkiralište SPENS | Location | 60 min | no limit | no limit | none | 95,00 |
+| sk-zona-1 | Sremski Karlovci, I zona | Zone | 60 min | no limit | no limit | none | none |
+| sk-parkiraliste | Sremski Karlovci, parkiralište | Location | 60 min | no limit | no limit | none | 300,00 |
 
 Tariffs. Days without a row are free.
 

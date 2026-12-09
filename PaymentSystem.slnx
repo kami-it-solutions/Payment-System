@@ -8,6 +8,7 @@
     <Project Path="clients/parking/api/Parking.Application/Parking.Application.csproj" />
     <Project Path="clients/parking/api/Parking.Domain/Parking.Domain.csproj" />
     <Project Path="clients/parking/api/Parking.Infrastructure/Parking.Infrastructure.csproj" />
+    <Project Path="clients/parking/api/Parking.Migrator/Parking.Migrator.csproj" />
   </Folder>
   <Folder Name="/psp/api/">
     <Project Path="psp/api/Psp.Api/Psp.Api.csproj" />
