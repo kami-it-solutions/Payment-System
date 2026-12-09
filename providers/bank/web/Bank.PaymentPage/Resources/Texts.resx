@@ -99,27 +99,6 @@
   <data name="Used.Message" xml:space="preserve">
     <value>Za ovu formu je dozvoljen samo jedan pokušaj plaćanja.</value>
   </data>
-  <data name="Result.Approved.Heading" xml:space="preserve">
-    <value>Plaćanje je uspešno</value>
-  </data>
-  <data name="Result.Approved.Message" xml:space="preserve">
-    <value>Iznos od {0} je rezervisan.</value>
-  </data>
-  <data name="Result.Declined.Heading" xml:space="preserve">
-    <value>Plaćanje nije odobreno</value>
-  </data>
-  <data name="Result.Declined.Message" xml:space="preserve">
-    <value>Proveri podatke kartice ili plati drugom karticom.</value>
-  </data>
-  <data name="Result.InsufficientFunds.Message" xml:space="preserve">
-    <value>Na računu nema dovoljno sredstava.</value>
-  </data>
-  <data name="Result.Error.Heading" xml:space="preserve">
-    <value>Plaćanje nije uspelo</value>
-  </data>
-  <data name="Result.Error.Message" xml:space="preserve">
-    <value>Došlo je do greške u banci. Novac nije rezervisan.</value>
-  </data>
   <data name="Status.Back" xml:space="preserve">
     <value>Nazad na {0}</value>
   </data>

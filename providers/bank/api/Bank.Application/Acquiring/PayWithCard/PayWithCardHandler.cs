@@ -5,10 +5,22 @@ using Microsoft.EntityFrameworkCore;
 
 namespace Bank.Application.Acquiring.PayWithCard;
 
-public sealed class PayWithCardHandler(IBankDbContext db, CardAuthorizer authorizer, TimeProvider timeProvider)
+public sealed class PayWithCardHandler(
+    IBankDbContext db, CardAuthorizer authorizer, IPspResultNotifier pspNotifier, TimeProvider timeProvider)
 {
-    public Task<PayWithCardResult> HandleAsync(Guid paymentId, CardDetails card, CancellationToken cancellationToken) =>
-        db.Database.CreateExecutionStrategy().ExecuteAsync(() => ProcessAsync(paymentId, card, cancellationToken));
+    public async Task<PayWithCardResult> HandleAsync(Guid paymentId, CardDetails card, CancellationToken cancellationToken)
+    {
+        var result = await db.Database.CreateExecutionStrategy()
+            .ExecuteAsync(() => ProcessAsync(paymentId, card, cancellationToken));
+
+        if (result.CompletedNow)
+        {
+            // The payment is saved, so the callback goes out even if the page stops waiting.
+            await pspNotifier.NotifyAsync(paymentId, CancellationToken.None);
+        }
+
+        return result;
+    }
 
     private async Task<PayWithCardResult> ProcessAsync(Guid paymentId, CardDetails card, CancellationToken cancellationToken)
     {
@@ -49,7 +61,7 @@ public sealed class PayWithCardHandler(IBankDbContext db, CardAuthorizer authori
         }
 
         await db.SaveChangesAsync(cancellationToken);
-        return PayWithCardResult.Completed(request);
+        return PayWithCardResult.Completed(request, completedNow: true);
     }
 
     private async Task<PayWithCardResult> ResolveUnclaimedAsync(Guid paymentId, DateTimeOffset now, CancellationToken cancellationToken)
@@ -68,7 +80,7 @@ public sealed class PayWithCardHandler(IBankDbContext db, CardAuthorizer authori
         {
             null => PayWithCardResult.NotFound,
             { Status: PaymentRequestStatus.Expired } => PayWithCardResult.Expired,
-            { IsCompleted: true } => PayWithCardResult.Completed(request),
+            { IsCompleted: true } => PayWithCardResult.Completed(request, completedNow: false),
             _ => throw new UnreachableException($"Payment request {paymentId} is {request.Status} after its claim failed."),
         };
     }

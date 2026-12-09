@@ -14,6 +14,7 @@ builder.Services.AddProblemDetails();
 builder.Services.AddOpenApi();
 builder.Services.AddPspAuthentication();
 builder.Services.AddPaymentPageAuthentication();
+builder.Services.AddPspResultNotifier();
 builder.Services.AddOptions<PaymentPageOptions>()
     .BindConfiguration(PaymentPageOptions.SectionName)
     .Validate(o => o.BaseUrl is { IsAbsoluteUri: true }, "PaymentPage:BaseUrl is missing or not absolute.")

@@ -4,4 +4,7 @@ public enum PaymentAttemptStatus
 {
     Started,
     Redirected,
+    Succeeded,
+    Failed,
+    Error,
 }

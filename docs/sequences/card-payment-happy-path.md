@@ -49,14 +49,15 @@ sequenceDiagram
     BA->>BA: Begin transaction, Open to Processing in one conditional update
     BA->>BA: Issuer module: find the card by PAN hash, check expiry<br>and security code, convert at the Bank's selling rate when the<br>account currency differs, lower available_balance in one<br>conditional update and save the reservation
     BA->>BA: Approved, GLOBAL_TRANSACTION_ID, ACQUIRER_TIMESTAMP, commit
-    BA->>PSP: Signed result callback<br>STAN, status, amount, GLOBAL_TRANSACTION_ID, ACQUIRER_TIMESTAMP
-    PSP->>PSP: Verify signature, compare amount with the transaction
+    BA->>PSP: Signed result callback (one retry)<br>MERCHANT_ID, STAN, PSP_TIMESTAMP, PAYMENT_ID, status,<br>amount, GLOBAL_TRANSACTION_ID, ACQUIRER_TIMESTAMP
+    PSP->>PSP: Verify signature, find the payment by MERCHANT_ID,<br>STAN and PSP_TIMESTAMP, compare amount with the transaction
     PSP->>PSP: Transaction Succeeded and webhook outbox row<br>in one database transaction
     PSP-->>BA: 200
     BA-->>BP: Approved
-    BP->>PSP: Same-tab redirect to PSP return
+    BP->>PSP: Same-tab redirect to PSP return with PAYMENT_ID
+    PSP->>PSP: Read the stored status (wait up to 5 s while pending)
     par Visitor returns
-        PSP->>PW: Same-tab redirect to SUCCESS_URL (return page)
+        PSP->>PW: Same-tab redirect to SUCCESS_URL (return page)<br>with merchantOrderId and status
         loop Every 1 s, 2 s, then 5 s, up to 5 min
             PW->>PA: GET order status
             PA-->>PW: Pending, or Paid with the session

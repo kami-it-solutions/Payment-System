@@ -124,7 +124,6 @@ erDiagram
         char stan "UK with bank_merchant_id, psp_timestamp"
         timestamptz psp_timestamp
         uuid payment_id UK "PAYMENT_ID"
-        timestamptz acquirer_timestamp
     }
     refund {
         uuid id PK
@@ -185,6 +184,10 @@ erDiagram
   provider's payment URL, which `payment_attempt.redirect_url` keeps.
   Then the attempt is Redirected and the transaction Processing.
 - STAN comes from a PostgreSQL sequence that cycles from 1 to 999999.
+- A provider result moves the transaction and its attempt to a final
+  status once, in one database transaction. The same result again
+  changes nothing, another one is a conflict. An approved amount that
+  differs from the transaction ends in Error with `AMOUNT_MISMATCH`.
 - A final transaction status and its outbox row are saved in one database
   transaction. The worker claims rows with `FOR UPDATE SKIP LOCKED`.
 - Identity tables for roles, claims, logins and tokens (including the

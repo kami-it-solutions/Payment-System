@@ -5,6 +5,7 @@
 @inject BankApiClient BankApi
 @inject CardFormValidator Validator
 @inject TimeProvider TimeProvider
+@inject NavigationManager Navigation
 @inject IStringLocalizer<Texts> L
 
 <PageTitle>@L["Page.Title"]</PageTitle>
@@ -19,10 +20,6 @@
             break;
         case PageView.Used:
             <StatusPanel Heading="@L["Used.Heading"]" Message="@L["Used.Message"]"
-                         BackUrl="_payment!.ReturnUrl" BackText="@L["Status.Back", _payment.MerchantDisplayName]" />
-            break;
-        case PageView.Result:
-            <StatusPanel Heading="@_resultHeading" Message="@_resultMessage"
                          BackUrl="_payment!.ReturnUrl" BackText="@L["Status.Back", _payment.MerchantDisplayName]" />
             break;
         case PageView.NotFound:
@@ -95,8 +92,6 @@ else
     private Guid _paymentId;
     private PageView _view = PageView.Unavailable;
     private Dictionary<CardField, CardFieldError> _errors = [];
-    private string _resultHeading = "";
-    private string _resultMessage = "";
     private string _amount = "";
     private int _secondsLeft;
     private string _timeLeft = "";
@@ -158,7 +153,7 @@ else
         switch (payment.Outcome)
         {
             case CardPaymentOutcome.Completed:
-                ShowResult(payment.Result!);
+                ReturnToPsp();
                 break;
             case CardPaymentOutcome.Expired:
                 _view = PageView.Expired;
@@ -172,17 +167,11 @@ else
         }
     }
 
-    private void ShowResult(CardPaymentResult result)
+    // The PSP reads the result it got from the Bank and sends the buyer on to the merchant.
+    private void ReturnToPsp()
     {
-        _view = PageView.Result;
-        (_resultHeading, _resultMessage) = result switch
-        {
-            { Status: CardPaymentStatus.Approved } => (L["Result.Approved.Heading"].Value, L["Result.Approved.Message", _amount].Value),
-            { Status: CardPaymentStatus.Declined, ResultCode: "INSUFFICIENT_FUNDS" } =>
-                (L["Result.Declined.Heading"].Value, L["Result.InsufficientFunds.Message"].Value),
-            { Status: CardPaymentStatus.Declined } => (L["Result.Declined.Heading"].Value, L["Result.Declined.Message"].Value),
-            _ => (L["Result.Error.Heading"].Value, L["Result.Error.Message"].Value),
-        };
+        SecurityHeaders.AllowFormRedirectTo(HttpContext.Response, _payment!.ReturnUrl);
+        Navigation.NavigateTo(_payment.ReturnUrl.ToString());
     }
 
     private void SetTimeLeft(TimeSpan left)
@@ -210,7 +199,6 @@ else
         Form,
         Expired,
         Used,
-        Result,
         NotFound,
         Unavailable,
     }

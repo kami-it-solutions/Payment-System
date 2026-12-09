@@ -13,6 +13,8 @@ internal static class ApiErrors
     public const string PaymentMethodNotAvailable = "PAYMENT_METHOD_NOT_AVAILABLE";
     public const string ProviderUnavailable = "PROVIDER_UNAVAILABLE";
     public const string ProviderError = "PROVIDER_ERROR";
+    public const string PaymentNotFound = "PAYMENT_NOT_FOUND";
+    public const string ResultConflict = "RESULT_CONFLICT";
 
     public const string Required = "REQUIRED";
     public const string TooLong = "TOO_LONG";

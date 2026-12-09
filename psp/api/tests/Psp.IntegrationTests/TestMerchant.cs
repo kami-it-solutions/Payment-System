@@ -10,7 +10,9 @@ internal sealed class TestMerchant(PostgresFixture database)
 {
     public const string DisplayName = "NS Parking System";
     public const string BankMerchantId = "384000000000001";
-    private const string ReturnUrl = "https://merchant.test/payment/return";
+    public const string SuccessUrl = "https://merchant.test/payment/return?result=success";
+    public const string FailedUrl = "https://merchant.test/payment/return?result=failed";
+    public const string ErrorUrl = "https://merchant.test/payment/return?result=error";
 
     public Guid MerchantId { get; } = Guid.NewGuid();
 
@@ -27,9 +29,9 @@ internal sealed class TestMerchant(PostgresFixture database)
             Id = merchant.MerchantId,
             ClientId = clientId,
             DisplayName = DisplayName,
-            SuccessUrl = ReturnUrl,
-            FailedUrl = ReturnUrl,
-            ErrorUrl = ReturnUrl,
+            SuccessUrl = SuccessUrl,
+            FailedUrl = FailedUrl,
+            ErrorUrl = ErrorUrl,
             CreatedAt = now,
         });
         db.Add(MerchantPaymentMethod.Subscribe(merchant.MerchantId, database.CardMethodId, now));

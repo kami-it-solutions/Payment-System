@@ -1,4 +1,5 @@
 using Psp.Api.Authentication;
+using Psp.Api.Bank;
 using Psp.Api.Checkout;
 using Psp.Api.Transactions;
 using Psp.Application;
@@ -15,6 +16,7 @@ builder.Services.AddCardPayments();
 builder.Services.AddProblemDetails();
 builder.Services.AddOpenApi();
 builder.Services.AddMerchantAuthentication();
+builder.Services.AddBankAuthentication();
 builder.Services.AddOptions<CheckoutOptions>()
     .BindConfiguration(CheckoutOptions.SectionName)
     .Validate(o => o.BaseUrl is { IsAbsoluteUri: true }, "Checkout:BaseUrl is missing or not absolute.")
@@ -37,5 +39,10 @@ app.MapGroup("/api/merchant")
     .MapTransactionEndpoints();
 app.MapGroup("/api/checkout")
     .MapCheckoutEndpoints();
+app.MapGroup("/api/bank")
+    .RequireAuthorization(BankAuthentication.PolicyName)
+    .MapBankCallbackEndpoints();
+app.MapGroup("/bank")
+    .MapBankReturnEndpoints();
 
 app.Run();

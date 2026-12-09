@@ -65,6 +65,10 @@ transaction rolls back and the form stays open.
 A second submit of the same form waits for the first and gets its stored
 result. The new card data is ignored.
 
+After the submit that set the final status, the Bank sends the signed
+result to the PSP before it answers, as [psp-bank-api](psp-bank-api.md)
+describes. The page then redirects the browser to the PSP return.
+
 | Status | Body |
 |---|---|
 | 200 | `status` (`Approved`, `Declined`, `Error`) and `resultCode` |

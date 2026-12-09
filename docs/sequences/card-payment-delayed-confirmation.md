@@ -20,10 +20,10 @@ sequenceDiagram
 
     Note over BP,BA: The Bank approved the payment and reserved the money
     BA-xPSP: Signed result callback
-    Note over PSP,BA: PSP instance down or timeout. The Bank does not retry.
+    Note over PSP,BA: PSP instance down or timeout. The Bank retries once, then gives up.
     BP->>PSP: Same-tab redirect to PSP return
     alt Visitor reaches the PSP
-        PSP->>PSP: Transaction still Initiated with a Bank attempt
+        PSP->>PSP: Transaction still Processing after waiting up to 5 s
         PSP->>BA: Status query: MERCHANT_ID, STAN, PSP_TIMESTAMP
         BA-->>PSP: Approved, amount, GLOBAL_TRANSACTION_ID, ACQUIRER_TIMESTAMP
         PSP->>PSP: Transaction Succeeded and webhook outbox row

@@ -27,6 +27,7 @@ internal sealed class TestBank(PostgresFixture database)
     public Guid AccountId { get; } = Guid.NewGuid();
     public Guid CardId { get; } = Guid.NewGuid();
     public string Pan { get; } = RandomDigits(16);
+    public RecordingPspNotifier PspNotifier { get; } = new();
 
     public CardDetails Card(string? securityCode = null) =>
         new(Pan, ExpiryMonth, ExpiryYear, securityCode ?? SecurityCodes.Calculate(Pan, ExpiryMonth, ExpiryYear));
@@ -90,7 +91,8 @@ internal sealed class TestBank(PostgresFixture database)
     public async Task<PayWithCardResult> PayAsync(Guid paymentId, CardDetails card)
     {
         await using var db = database.CreateContext();
-        var handler = new PayWithCardHandler(db, new CardAuthorizer(db, PanHasher, SecurityCodes), TimeProvider.System);
+        var handler = new PayWithCardHandler(
+            db, new CardAuthorizer(db, PanHasher, SecurityCodes), PspNotifier, TimeProvider.System);
         return await handler.HandleAsync(paymentId, card, CancellationToken.None);
     }
 

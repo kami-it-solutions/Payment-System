@@ -1,6 +1,8 @@
 # Bank API for the PSP
 
-The Bank.Api endpoints the PSP calls. Every request is signed.
+The Bank.Api endpoints the PSP calls. Every request is signed. The Bank
+signs its payment results to the PSP with the same profile, described in
+[psp-bank-api](psp-bank-api.md).
 
 ## Signing
 HTTP Message Signatures (RFC 9421) with HMAC-SHA256 in one fixed profile.

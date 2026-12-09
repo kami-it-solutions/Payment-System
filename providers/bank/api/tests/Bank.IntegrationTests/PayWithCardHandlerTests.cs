@@ -39,6 +39,7 @@ public sealed class PayWithCardHandlerTests(PostgresFixture database)
 
         Assert.Equal(PaymentRequestStatus.Declined, result.Status);
         Assert.Equal(PaymentResultCode.InvalidCardData, result.ResultCode);
+        Assert.Equal([paymentId], bank.PspNotifier.Notified);
         await AssertNothingReservedAsync(bank, paymentId, 1000m);
     }
 
@@ -92,6 +93,7 @@ public sealed class PayWithCardHandlerTests(PostgresFixture database)
         await using var db = database.CreateContext();
         var request = await db.Set<PaymentRequest>().SingleAsync(p => p.Id == paymentId, TestContext.Current.CancellationToken);
         Assert.Equal(PaymentRequestStatus.Expired, request.Status);
+        Assert.Empty(bank.PspNotifier.Notified);
         await AssertNothingReservedAsync(bank, paymentId, 1000m);
     }
 
@@ -104,7 +106,9 @@ public sealed class PayWithCardHandlerTests(PostgresFixture database)
         var first = await bank.PayAsync(paymentId, bank.Card());
         var second = await bank.PayAsync(paymentId, bank.Card("999"));
 
-        Assert.Equal(first, second);
+        Assert.True(first.CompletedNow);
+        Assert.Equal(first with { CompletedNow = false }, second);
+        Assert.Equal([paymentId], bank.PspNotifier.Notified);
         await AssertReservedOnceAsync(bank, 940m);
     }
 
@@ -117,6 +121,8 @@ public sealed class PayWithCardHandlerTests(PostgresFixture database)
         var results = await Task.WhenAll(Enumerable.Range(0, 10).Select(_ => bank.PayAsync(paymentId, bank.Card())));
 
         Assert.All(results, r => Assert.Equal(PaymentRequestStatus.Approved, r.Status));
+        Assert.Single(results, r => r.CompletedNow);
+        Assert.Equal([paymentId], bank.PspNotifier.Notified);
         await AssertReservedOnceAsync(bank, 940m);
     }
 

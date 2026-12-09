@@ -39,6 +39,8 @@ public static class DependencyInjection
         client.AddHttpMessageHandler<BankSignatureHandler>();
 
         services.AddKeyedScoped<IPaymentMethodPlugin, CardPaymentPlugin>(PaymentMethodCodes.Card);
+        services.AddScoped<BankPaymentResultHandler>();
+        services.AddScoped<BankReturnHandler>();
 
         return services;
     }

@@ -1,5 +1,7 @@
 using System.Security.Cryptography;
 using System.Text;
+using System.Text.Json;
+using Bank.Api.Acquiring;
 using Bank.Api.Authentication;
 
 namespace Bank.UnitTests.Api;
@@ -58,6 +60,41 @@ public sealed class PspSignatureTests
         var signatureBase = PspSignature.SignatureBase(
             "POST", "/api/psp/payment-requests", "?", contentDigest, PspSignature.SignatureParams(created, keyId));
         Assert.True(CryptographicOperations.FixedTimeEquals(PspSignature.Sign(secret, signatureBase), signature));
+    }
+
+    // The PSP checks the same callback vector in Psp.UnitTests BankRequestSignatureTests.
+    [Fact]
+    public void CallbackMatchesThePspGoldenVector()
+    {
+        var body = new PspPaymentResultBody(
+            "384000000000001",
+            "000042",
+            new DateTimeOffset(2026, 12, 8, 10, 15, 30, TimeSpan.Zero).AddTicks(1234560),
+            Guid.Parse("5f0c8a2e-3b7d-4c1e-9a6f-2d8b7e4c1a90"),
+            "Approved",
+            null,
+            "60.00",
+            "RSD",
+            Guid.Parse("019b0000-0000-7000-8000-000000000001"),
+            new DateTimeOffset(2026, 12, 8, 10, 17, 2, TimeSpan.Zero).AddTicks(6543210));
+        var json = JsonSerializer.SerializeToUtf8Bytes(body, JsonSerializerOptions.Web);
+
+        var headers = PspSignature.Create(
+            "POST",
+            new Uri("https://psp.test/api/bank/payment-results"),
+            json,
+            1796725100,
+            "psp-key-1",
+            "golden-vector-secret-0123456789-abcdefghijklmnopqrstuvwxyz-ABCDEFGH"u8);
+
+        Assert.Equal(
+            """{"merchantId":"384000000000001","stan":"000042","pspTimestamp":"2026-12-08T10:15:30.123456+00:00","paymentId":"5f0c8a2e-3b7d-4c1e-9a6f-2d8b7e4c1a90","status":"Approved","resultCode":null,"amount":"60.00","currency":"RSD","globalTransactionId":"019b0000-0000-7000-8000-000000000001","acquirerTimestamp":"2026-12-08T10:17:02.654321+00:00"}""",
+            Encoding.UTF8.GetString(json));
+        Assert.Equal("sha-256=:jo213XDQYCYws00Flowmlqtx/emH2PtPERyRmPDS/sU=:", headers.ContentDigest);
+        Assert.Equal(
+            "sig1=(\"@method\" \"@path\" \"@query\" \"content-digest\");created=1796725100;keyid=\"psp-key-1\";alg=\"hmac-sha256\"",
+            headers.SignatureInput);
+        Assert.Equal("sig1=:v1CTHneHRCyo57yiAW9ZKRpN467g6Wfv5lU9BDmD7W4=:", headers.Signature);
     }
 
     [Fact]

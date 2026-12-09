@@ -1,5 +1,7 @@
 using Microsoft.Extensions.DependencyInjection;
 using Psp.Application.Checkout.GetCheckout;
+using Psp.Application.Payments.CompletePayment;
+using Psp.Application.Payments.ReturnToMerchant;
 using Psp.Application.Payments.StartPayment;
 using Psp.Application.Transactions.InitiateTransaction;
 
@@ -12,6 +14,9 @@ public static class DependencyInjection
         services.AddScoped<InitiateTransactionHandler>();
         services.AddScoped<GetCheckoutHandler>();
         services.AddScoped<StartPaymentHandler>();
+        services.AddScoped<CompletePaymentHandler>();
+        services.AddScoped<ReturnToMerchantHandler>();
+        services.AddSingleton(MerchantReturnTiming.Default);
 
         return services;
     }
